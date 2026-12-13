@@ -10,6 +10,22 @@ body { margin: 0; min-width: 320px; }
 h1, h2, h3, h4, .font-display { font-family: Manrope, sans-serif; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #14a39a; outline-offset: 3px; }
+.site-header { position: relative; z-index: 30; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1.5rem; min-height: 90px; }
+.site-logo { display: block; width: 158px; height: auto; }
+.site-nav { display: flex; align-items: center; gap: clamp(1rem, 2.3vw, 2.3rem); }
+.site-nav a { color: #526961; font-size: .88rem; font-weight: 700; white-space: nowrap; }
+.site-nav a:hover, .site-nav a.active { color: #087b73; }
+.header-actions { display: flex; align-items: center; justify-content: flex-end; gap: .75rem; }
+.header-signin { display: inline-flex; align-items: center; min-height: 2.8rem; padding: .6rem 1.25rem; border-radius: .8rem; background: #087b73; color: white; font-size: .83rem; font-weight: 700; }
+.account-wrap { position: relative; }
+.account-trigger { display: inline-flex; align-items: center; gap: .65rem; min-height: 2.9rem; padding: .25rem .75rem .25rem .25rem; border: 1px solid #dce8e1; border-radius: 999px; background: white; color: #244843; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+.account-trigger > img { display: block; width: 2.35rem; height: 2.35rem; border-radius: 50%; object-fit: cover; }
+.account-chevron { display: block; width: 1.1rem; height: 1.1rem; flex: 0 0 auto; color: #57716b; transition: transform .2s; }
+.account-chevron.is-open { transform: rotate(180deg); }
+.account-menu { position: absolute; top: calc(100% + .55rem); right: 0; display: grid; min-width: 190px; padding: .4rem; border: 1px solid #e2ebe5; border-radius: .85rem; background: white; box-shadow: 0 18px 45px #21453a1f; }
+.account-menu a, .account-menu button { display: block; width: 100%; padding: .7rem .85rem; border-radius: .5rem; color: #37564e; font-size: .82rem; text-align: left; }
+.account-menu a:hover, .account-menu button:hover { background: #f0f7f2; }
+.mobile-menu-trigger, .mobile-nav { display: none; }
 
 .eyebrow { display: inline-flex; align-items: center; gap: .55rem; color: #087b73; font-size: .72rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
 .eyebrow-dot { width: .48rem; height: .48rem; border-radius: 50%; background: #15a69d; }
@@ -68,6 +84,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .doctor-card-arrow { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; border-radius: 50%; background: #e7f3ee; color: #087b73; font-size: 1rem; }
 .empty-panel { padding: 3rem; border: 1px dashed #bfd6cd; border-radius: 1.2rem; background: #f2f8f3; color: #56706a; text-align: center; }
 .empty-panel a { color: #087b73; font-weight: 700; text-decoration: underline; }
+.demo-notice, .demo-footnote { margin: .75rem 0 1.3rem; padding: .8rem 1rem; border: 1px solid #eadfc1; border-radius: .7rem; background: #fffaf0; color: #76613b; font-size: .78rem; line-height: 1.5; }
+.demo-footnote { margin-top: 1rem; }
+.demo-profile { max-width: 900px; }
+.demo-profile .button { margin-top: 1rem; }
 
 .cta-section { display: grid; grid-template-columns: 1.1fr .9fr; min-height: 330px; margin-top: clamp(5rem, 7vw, 7rem); overflow: hidden; border-radius: 1.75rem; background: #164b46; }
 .cta-copy { position: relative; z-index: 1; align-self: center; padding: clamp(2rem, 5vw, 4rem); }
@@ -201,7 +221,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .profile-image-input input { padding: .65rem; }
 .profile-form-actions { display: flex; flex-wrap: wrap; gap: .8rem; padding: 0 1.8rem 1.8rem; }
 .profile-form-actions .button-primary { border: 0; }
+@media (max-width: 820px) { .site-header { grid-template-columns: 1fr auto; min-height: 76px; } .site-logo { width: 138px; } .site-nav { display: none; } .mobile-menu-trigger { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border: 1px solid #dce8e1; border-radius: .65rem; background: white; } .mobile-menu-trigger img { width: 1.25rem; height: 1.25rem; object-fit: contain; } .mobile-nav { position: absolute; top: calc(100% - .2rem); right: 0; left: 0; display: grid; gap: .2rem; padding: .8rem; border: 1px solid #e0e9e3; border-radius: .85rem; background: white; box-shadow: 0 16px 36px #21453a1a; } .mobile-nav a { padding: .7rem; border-radius: .5rem; color: #31564c; font-size: .88rem; font-weight: 700; } .mobile-nav a:hover { background: #f0f7f2; } }
+@media (max-width: 430px) { .account-trigger { width: 2.9rem; padding: .25rem; } .account-trigger span, .account-trigger svg { display: none; } .header-signin { min-height: 2.6rem; padding: .55rem .85rem; } }
 
-@media (max-width: 1100px) { .doctor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .speciality-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero-content { width: 58%; } .hero-content h1 { font-size: clamp(2.6rem, 5vw, 4.2rem); } .appointment-layout { grid-template-columns: minmax(0, 1fr) 290px; } .profile-card { grid-template-columns: 230px 1fr; } }
+@media (max-width: 1100px) { .doctor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .speciality-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hero-content { width: 58%; } .hero-content h1 { font-size: clamp(2.6rem, 5vw, 4.2rem); } .appointment-layout { grid-template-columns: minmax(0, 1fr) 290px; } .profile-card { grid-template-columns: 230px 1fr; } .site-header { grid-template-columns: auto 1fr auto; } .site-nav { justify-content: center; } }
 @media (max-width: 760px) { .hero-section { display: block; min-height: 0; padding-bottom: 260px; border-radius: 1.4rem; } .hero-photo { top: auto; bottom: 0; height: 320px; object-position: right center; } .hero-shade { background: linear-gradient(180deg, #f3f6f1 0%, #f3f6f1 52%, #f3f6f1cf 63%, transparent 78%); } .hero-content { width: 100%; padding: 2.4rem 1.6rem; } .hero-content h1 { max-width: 510px; font-size: clamp(2.5rem, 9vw, 4rem); } .hero-content > p { max-width: 530px; } .hero-note { margin-top: 1.6rem; } .section-heading { align-items: start; flex-direction: column; } .doctor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cta-section { grid-template-columns: 1fr; } .cta-art { min-height: 230px; } .cta-art img { right: 15%; width: 240px; } .cta-art-circle { right: 10%; bottom: -170%; width: 90%; } .about-story, .contact-layout { grid-template-columns: 1fr; } .about-photo img, .contact-photo img { height: 370px; } .value-grid { grid-template-columns: 1fr; } .appointment-layout { grid-template-columns: 1fr; } .profile-card { grid-template-columns: 220px 1fr; } .booking-summary { position: static; } .auth-page { grid-template-columns: 1fr; } .auth-image { display: none; } .appointment-list-card { grid-template-columns: 110px 1fr; } .appointment-list-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } }
 @media (max-width: 520px) { .speciality-grid { grid-template-columns: 1fr 1fr; gap: .65rem; } .speciality-tile { display: block; min-height: 0; } .speciality-portrait { height: 130px; } .speciality-portrait img { width: 100%; } .speciality-copy { gap: .35rem; padding: .8rem; } .speciality-copy strong { font-size: .82rem; } .speciality-copy > span { font-size: .68rem; } .doctor-grid { gap: .65rem; } .doctor-card-image { height: 150px; } .doctor-card-body { padding: .8rem; } .doctor-card h3 { font-size: .85rem; } .doctor-card-body > p { font-size: .75rem; } .availability { font-size: .62rem; } .doctor-card-footer { font-size: .7rem; } .doctor-card-footer strong { font-size: .85rem; } .doctor-card-arrow { display: none; } .directory-controls { align-items: stretch; flex-direction: column; } .availability-filter { margin: .3rem 0; } .page-intro { padding: 2.2rem 0; } .about-photo img, .contact-photo img { height: 280px; } .profile-card { grid-template-columns: 1fr; } .profile-image { min-height: 260px; height: 260px; } .profile-copy, .booking-card { padding: 1.4rem; } .auth-panel { padding: 2.2rem 1.3rem; } .appointment-list-card { gap: .8rem; } .appointment-list-photo { min-height: 125px; } .appointment-list-details h2 { font-size: 1rem; } .profile-settings-header { flex-wrap: wrap; } .profile-edit { margin-left: 0; } .profile-info-grid, .profile-form-grid { grid-template-columns: 1fr; } }

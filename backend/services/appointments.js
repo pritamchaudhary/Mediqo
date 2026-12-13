@@ -3,7 +3,7 @@ import doctorModel from '../models/doctorModel.js'
 
 export const cancelAndReleaseAppointment = async (appointmentId, filter = {}) => {
     const appointment = await appointmentModel.findOneAndUpdate(
-        { _id: appointmentId, cancelled: false, isCompleted: false, ...filter },
+        { _id: appointmentId, cancelled: false, isCompleted: false, payment: false, ...filter },
         { $set: { cancelled: true } },
         { new: true }
     )

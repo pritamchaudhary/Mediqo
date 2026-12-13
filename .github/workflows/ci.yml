@@ -25,7 +25,11 @@ jobs:
       - run: npm ci
       - if: matrix.app != 'backend'
         run: npm run lint
+      - if: matrix.app == 'frontend'
+        run: npm test
       - if: matrix.app != 'backend'
         run: npm run build
       - if: matrix.app == 'backend'
         run: find . -path ./node_modules -prune -o -name '*.js' -exec node --check {} \;
+      - if: matrix.app == 'backend'
+        run: npm test

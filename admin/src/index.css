@@ -34,6 +34,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .status-pill.cancelled { background: #fff0ef; color: #b54e48; }
 .status-pill.completed { background: #e8f7ee; color: #298250; }
 .cancel-booking { background: #fff0ef; color: #b54e48; }
+.dashboard-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem; }
+.dashboard-row-actions button { padding: .4rem .6rem; border-radius: .5rem; background: #fff0ef; color: #b54e48; font-size: .7rem; font-weight: 700; }
+.dashboard-row-actions button:last-child { background: #e8f7ee; color: #298250; }
 .dashboard-empty { padding: 2rem; color: #718187; font-size: .85rem; }
 .dashboard-empty a { color: #087e88; font-weight: 700; text-decoration: underline; }
 .admin-list-page { width: 100%; max-width: 1280px; padding: 2.5rem; }
@@ -65,7 +68,48 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .add-doctor-actions { padding: 0 1.5rem 1.5rem; }
 .add-doctor-actions button { padding: .8rem 1.4rem; border-radius: .6rem; background: #087e88; color: white; font-size: .85rem; font-weight: 700; }
 .add-doctor-actions button:disabled { opacity: .6; cursor: not-allowed; }
+.doctor-profile-page { width: 100%; max-width: 1100px; min-width: 0; padding: 2.5rem; }
+.doctor-profile-card { display: grid; grid-template-columns: 260px minmax(0, 1fr); overflow: hidden; border: 1px solid #e1ebeb; border-radius: 1rem; background: white; }
+.doctor-profile-photo { min-height: 340px; background: #edf5f3; }
+.doctor-profile-photo img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.doctor-profile-content { min-width: 0; padding: 2rem; }
+.doctor-profile-content h2 { color: #193c44; font-size: 1.7rem; font-weight: 700; }
+.doctor-profile-specialty { margin-top: .3rem; color: #087e88; font-size: .84rem; font-weight: 700; }
+.doctor-profile-read h3 { margin-top: 1.6rem; color: #29494a; font-size: .9rem; font-weight: 700; }
+.doctor-profile-read > p { margin-top: .4rem; color: #667b7d; font-size: .86rem; line-height: 1.7; }
+.doctor-profile-read dl { display: grid; gap: .7rem; margin: 1.5rem 0; }
+.doctor-profile-read dl > div { display: grid; grid-template-columns: 130px 1fr; gap: 1rem; font-size: .8rem; }
+.doctor-profile-read dt { color: #819094; }
+.doctor-profile-read dd { color: #29494a; font-weight: 700; }
+.doctor-profile-read > button, .doctor-profile-actions button:first-child { padding: .75rem 1.2rem; border-radius: .65rem; background: #087e88; color: white; font-size: .82rem; font-weight: 700; }
+.doctor-profile-form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.doctor-profile-form label { display: grid; gap: .4rem; color: #3a5658; font-size: .8rem; font-weight: 700; }
+.doctor-profile-form input:not([type='checkbox']), .doctor-profile-form textarea { width: 100%; min-width: 0; padding: .7rem .85rem; border: 1px solid #dce7e7; border-radius: .6rem; background: #fbfdfc; font-weight: 400; }
+.doctor-profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.doctor-profile-form .doctor-availability { display: flex; align-items: center; }
+.doctor-availability input { accent-color: #087e88; }
+.doctor-profile-actions { display: flex; gap: .7rem; }
+.doctor-profile-actions button:last-child { padding: .75rem 1.2rem; color: #587175; font-size: .82rem; font-weight: 700; }
+.doctor-profile-actions button:disabled { opacity: .6; }
+.admin-appointment-list { display: grid; gap: .85rem; }
+.admin-appointment-card { overflow: hidden; border: 1px solid #e1ebeb; border-radius: .95rem; background: white; }
+.admin-appointment-patient { display: flex; align-items: center; gap: .8rem; padding: 1rem 1.2rem; border-bottom: 1px solid #ebf0f0; }
+.admin-appointment-patient img { width: 2.8rem; height: 2.8rem; border-radius: 50%; object-fit: cover; }
+.admin-appointment-patient > div { flex: 1; min-width: 0; }
+.admin-appointment-patient h2 { overflow: hidden; color: #234147; font-size: .9rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.admin-appointment-patient p { color: #829195; font-size: .73rem; }
+.status-pill.upcoming { background: #e8f4f5; color: #087e88; }
+.admin-appointment-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding: 1rem 1.2rem; }
+.admin-appointment-meta > div { display: grid; gap: .3rem; }
+.admin-appointment-meta span { color: #819094; font-size: .72rem; }
+.admin-appointment-meta strong { color: #2c4a4c; font-size: .8rem; font-weight: 700; }
+.admin-appointment-actions { display: flex; flex-wrap: wrap; gap: .6rem; padding: .85rem 1.2rem; border-top: 1px solid #ebf0f0; }
+.admin-appointment-actions button { padding: .55rem .75rem; border-radius: .5rem; background: #fff1ef; color: #ae554f; font-size: .74rem; font-weight: 700; }
+.admin-appointment-actions button:last-child:not(:first-child) { background: #eaf6ef; color: #268054; }
+.admin-appointment-actions > span { align-self: center; color: #8c6d43; font-size: .74rem; }
+.admin-empty { padding: 2rem; border: 1px dashed #cddfdf; border-radius: .9rem; background: white; color: #718187; font-size: .85rem; text-align: center; }
 @media (max-width: 1100px) { .admin-doctor-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { .admin-appointment-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 850px) { .dashboard-page { padding: 1.3rem; } .metric-grid { grid-template-columns: 1fr; } .metric-card { min-height: 125px; } }
-@media (max-width: 850px) { .admin-list-page, .add-doctor-page { padding: 1.3rem; } .admin-doctor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .dashboard-heading, .admin-list-heading { align-items: start; flex-direction: column; } .booking-row { gap: .5rem; padding: .7rem; } .booking-row > img { display: none; } .admin-doctor-grid, .add-doctor-fields { grid-template-columns: 1fr; } .add-doctor-photo { align-items: start; flex-direction: column; } }
+@media (max-width: 850px) { .admin-list-page, .add-doctor-page, .doctor-profile-page { padding: 1.3rem; } .admin-doctor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .doctor-profile-card { grid-template-columns: 190px minmax(0, 1fr); } }
+@media (max-width: 560px) { .dashboard-heading, .admin-list-heading { align-items: start; flex-direction: column; } .booking-row { gap: .5rem; padding: .7rem; } .booking-row > img { display: none; } .admin-doctor-grid, .add-doctor-fields, .doctor-profile-card, .doctor-profile-fields { grid-template-columns: 1fr; } .add-doctor-photo { align-items: start; flex-direction: column; } .doctor-profile-photo { min-height: 250px; height: 250px; } .doctor-profile-content { padding: 1.2rem; } .admin-appointment-meta { gap: .7rem; } .admin-appointment-patient, .admin-appointment-meta, .admin-appointment-actions { padding-right: .8rem; padding-left: .8rem; } }
