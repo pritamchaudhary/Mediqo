@@ -3,7 +3,6 @@ import bcrypt from "bcrypt";
 import doctorModel from "../models/doctorModel.js";
 import appointmentModel from "../models/appointmentModel.js";
 import { cancelAndReleaseAppointment } from '../services/appointments.js';
-import { trainingMode } from '../services/trainingMode.js';
 
 // API for doctor Login 
 const loginDoctor = async (req, res) => {
@@ -112,7 +111,7 @@ const appointmentConfirm = async (req, res) => {
 const doctorList = async (req, res) => {
     try {
 
-        const doctors = await doctorModel.find(trainingMode() ? {} : { isTestProfile: { $ne: true } }).select(['-password', '-email'])
+        const doctors = await doctorModel.find({}).select(['-password', '-email'])
         res.json({ success: true, doctors })
 
     } catch (error) {
@@ -186,7 +185,7 @@ const doctorDashboard = async (req, res) => {
         let earnings = 0
 
         appointments.map((item) => {
-            if (!item.cancelled && (item.isCompleted || item.payment)) {
+            if (!item.cancelled && !item.docData?.isTestProfile && (item.isCompleted || item.payment)) {
                 earnings += item.amount
             }
         })

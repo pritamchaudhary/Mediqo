@@ -9,7 +9,6 @@ import stripe from "stripe";
 import razorpay from 'razorpay';
 import { cancelAndReleaseAppointment } from '../services/appointments.js';
 import { bookingTimeAliases, normalizeBookingTime, validateBookingSlot } from '../services/bookingSlots.js';
-import { trainingMode } from '../services/trainingMode.js';
 
 // Gateway Initialize
 const getStripe = () => new stripe(process.env.STRIPE_SECRET_KEY)
@@ -145,14 +144,14 @@ const bookAppointment = async (req, res) => {
         }
         const slotTime = normalizeBookingTime(requestedTime)
         const docData = await doctorModel.findById(docId).select("-password")
-        if (!docData?.available || (!trainingMode() && docData.isTestProfile)) {
+        if (!docData?.available) {
             return res.json({ success: false, message: 'Doctor Not Available' })
         }
         const userData = await userModel.findById(userId).select("-password")
         if (!userData) return res.json({ success: false, message: 'User not found' })
         const slotPath = `slots_booked.${slotDate}`
         const reserved = await doctorModel.updateOne(
-            { _id: docId, available: true, ...(trainingMode() ? {} : { isTestProfile: { $ne: true } }), [slotPath]: { $nin: bookingTimeAliases(slotTime) } },
+            { _id: docId, available: true, [slotPath]: { $nin: bookingTimeAliases(slotTime) } },
             { $addToSet: { [slotPath]: slotTime } }
         )
         if (!reserved.modifiedCount) return res.json({ success: false, message: 'Slot Not Available' })
@@ -226,7 +225,7 @@ const paymentRazorpay = async (req, res) => {
         const { appointmentId } = req.body
         const appointmentData = await appointmentModel.findById(appointmentId)
 
-        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment) {
+        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment || appointmentData.docData?.isTestProfile) {
             return res.json({ success: false, message: 'Appointment Cancelled or not found' })
         }
 
@@ -279,7 +278,7 @@ const paymentStripe = async (req, res) => {
 
         const appointmentData = await appointmentModel.findById(appointmentId)
 
-        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment) {
+        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment || appointmentData.docData?.isTestProfile) {
             return res.json({ success: false, message: 'Appointment Cancelled or not found' })
         }
         if (!origin) return res.json({ success: false, message: 'Payment return URL is not configured' })

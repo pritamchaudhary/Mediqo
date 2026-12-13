@@ -14,9 +14,10 @@ export const suggestSpecialty = async (question, fetcher = fetch) => {
             method: 'POST',
             headers: { 'Authorization': `Bearer ${process.env.NVIDIA_API_KEY}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                model: process.env.NVIDIA_MODEL || 'openai/gpt-oss-120b',
+                model: process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b',
                 temperature: 0,
-                max_tokens: 80,
+                max_tokens: 300,
+                stream: false,
                 messages: [
                     { role: 'system', content: `You route a user's appointment search to one of these categories: ${specialties.join(', ')}. Return only the exact category name. Do not diagnose, advise treatment, ask for details, or repeat the user's text. If unsure, return General physician.` },
                     { role: 'user', content: question }
