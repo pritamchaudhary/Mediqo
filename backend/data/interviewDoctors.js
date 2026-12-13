@@ -55,7 +55,7 @@ export const interviewDoctors = groups.flatMap((group, groupIndex) => group.doct
     about: `${name} focuses on ${focus}. The profile highlights a clear, approachable consultation experience and practical follow up on the Mediqo platform.`,
     fees: group.baseFee + index * 50,
     available: true,
-    address: { line1: 'Mediqo Virtual Clinic', line2: 'Online appointment demonstration' },
+    address: { line1: 'Mediqo Virtual Clinic', line2: 'Online consultation' },
     imageIndex: ((number - 1) % 15) + 1,
     isTestProfile: true
   }

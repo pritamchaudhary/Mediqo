@@ -32,7 +32,7 @@ const Footer = () => {
 
       <div>
         <hr />
-        <p className='py-5 text-center text-sm text-slate-500'>© {new Date().getFullYear()} Mediqo. All rights reserved. Portfolio demonstration profiles are fictional.</p>
+        <p className='py-5 text-center text-sm text-slate-500'>© {new Date().getFullYear()} Mediqo. All rights reserved.</p>
       </div>
 
     </footer>

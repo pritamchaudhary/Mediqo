@@ -8,11 +8,20 @@ import { v2 as cloudinary } from 'cloudinary'
 import stripe from "stripe";
 import razorpay from 'razorpay';
 import { cancelAndReleaseAppointment } from '../services/appointments.js';
+import { validHmac } from '../services/paymentSignatures.js';
 import { bookingTimeAliases, normalizeBookingTime, validateBookingSlot } from '../services/bookingSlots.js';
 
 // Gateway Initialize
 const getStripe = () => new stripe(process.env.STRIPE_SECRET_KEY)
 const getRazorpay = () => new razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
+
+const paymentMethods = (req, res) => res.json({
+    success: true,
+    methods: {
+        razorpay: Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET),
+        stripe: /^(sk|rk)_(test|live)_/.test(process.env.STRIPE_SECRET_KEY || '')
+    }
+})
 
 // API to register user
 const registerUser = async (req, res) => {
@@ -225,8 +234,20 @@ const paymentRazorpay = async (req, res) => {
         const { appointmentId } = req.body
         const appointmentData = await appointmentModel.findById(appointmentId)
 
-        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment || appointmentData.docData?.isTestProfile) {
+        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment) {
             return res.json({ success: false, message: 'Appointment Cancelled or not found' })
+        }
+        if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) return res.json({ success: false, message: 'Razorpay is not configured' })
+
+        if (appointmentData.razorpayOrderId) {
+            const existingOrder = await getRazorpay().orders.fetch(appointmentData.razorpayOrderId)
+            if (existingOrder.receipt === appointmentId && Number(existingOrder.amount) === appointmentData.amount * 100 && existingOrder.currency === (process.env.CURRENCY || 'INR')) {
+                if (existingOrder.status === 'paid') {
+                    await appointmentModel.findByIdAndUpdate(appointmentId, { payment: true })
+                    return res.json({ success: false, message: 'Payment already completed' })
+                }
+                if (['created', 'attempted'].includes(existingOrder.status)) return res.json({ success: true, order: existingOrder, keyId: process.env.RAZORPAY_KEY_ID })
+            }
         }
 
         // creating options for razorpay payment
@@ -240,7 +261,7 @@ const paymentRazorpay = async (req, res) => {
         const order = await getRazorpay().orders.create(options)
         await appointmentModel.findByIdAndUpdate(appointmentId, { razorpayOrderId: order.id })
 
-        res.json({ success: true, order })
+        res.json({ success: true, order, keyId: process.env.RAZORPAY_KEY_ID })
 
     } catch (error) {
         console.log(error)
@@ -251,12 +272,15 @@ const paymentRazorpay = async (req, res) => {
 // API to verify payment of razorpay
 const verifyRazorpay = async (req, res) => {
     try {
-        const { razorpay_order_id } = req.body
+        const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body
         const appointment = await appointmentModel.findOne({ razorpayOrderId: razorpay_order_id, userId: req.body.userId, cancelled: false })
         if (!appointment) return res.json({ success: false, message: 'Payment not found' })
+        if (!razorpay_payment_id || !validHmac(`${appointment.razorpayOrderId}|${razorpay_payment_id}`, razorpay_signature, process.env.RAZORPAY_KEY_SECRET)) {
+            return res.json({ success: false, message: 'Payment verification failed' })
+        }
         const orderInfo = await getRazorpay().orders.fetch(razorpay_order_id)
 
-        if (orderInfo.status === 'paid' && orderInfo.receipt === appointment.id && Number(orderInfo.amount) === appointment.amount * 100) {
+        if (orderInfo.status === 'paid' && orderInfo.receipt === appointment.id && Number(orderInfo.amount) === appointment.amount * 100 && orderInfo.currency === (process.env.CURRENCY || 'INR')) {
             await appointmentModel.findByIdAndUpdate(appointment.id, { payment: true })
             res.json({ success: true, message: "Payment Successful" })
         }
@@ -278,12 +302,24 @@ const paymentStripe = async (req, res) => {
 
         const appointmentData = await appointmentModel.findById(appointmentId)
 
-        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment || appointmentData.docData?.isTestProfile) {
+        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment) {
             return res.json({ success: false, message: 'Appointment Cancelled or not found' })
         }
+        if (!/^(sk|rk)_(test|live)_/.test(process.env.STRIPE_SECRET_KEY || '')) return res.json({ success: false, message: 'Stripe is not configured' })
         if (!origin) return res.json({ success: false, message: 'Payment return URL is not configured' })
 
-        const currency = process.env.CURRENCY.toLocaleLowerCase()
+        if (appointmentData.stripeSessionId) {
+            const existingSession = await getStripe().checkout.sessions.retrieve(appointmentData.stripeSessionId)
+            if (existingSession.client_reference_id === appointmentId && existingSession.amount_total === appointmentData.amount * 100 && existingSession.currency === (process.env.CURRENCY || 'INR').toLowerCase()) {
+                if (existingSession.payment_status === 'paid') {
+                    await appointmentModel.findByIdAndUpdate(appointmentId, { payment: true })
+                    return res.json({ success: false, message: 'Payment already completed' })
+                }
+                if (existingSession.status === 'open' && existingSession.url) return res.json({ success: true, session_url: existingSession.url })
+            }
+        }
+
+        const currency = (process.env.CURRENCY || 'INR').toLowerCase()
 
         const line_items = [{
             price_data: {
@@ -320,7 +356,7 @@ const verifyStripe = async (req, res) => {
         const appointment = await appointmentModel.findOne({ stripeSessionId: sessionId, userId, cancelled: false })
         if (!appointment) return res.json({ success: false, message: 'Payment not found' })
         const session = await getStripe().checkout.sessions.retrieve(sessionId)
-        if (session.payment_status !== 'paid' || session.client_reference_id !== appointment.id || session.amount_total !== appointment.amount * 100) {
+        if (session.payment_status !== 'paid' || session.client_reference_id !== appointment.id || session.amount_total !== appointment.amount * 100 || session.currency !== (process.env.CURRENCY || 'INR').toLowerCase()) {
             return res.json({ success: false, message: 'Payment not completed' })
         }
         await appointmentModel.findByIdAndUpdate(appointment.id, { payment: true })
@@ -334,6 +370,7 @@ const verifyStripe = async (req, res) => {
 }
 
 export {
+    paymentMethods,
     loginUser,
     registerUser,
     getProfile,
