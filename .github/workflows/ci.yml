@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'codex/**']
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [frontend, admin, backend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - if: matrix.app != 'backend'
+        run: npm run lint
+      - if: matrix.app != 'backend'
+        run: npm run build
+      - if: matrix.app == 'backend'
+        run: find . -path ./node_modules -prune -o -name '*.js' -exec node --check {} \;

@@ -1,76 +1,40 @@
-import React, { useContext, useState } from 'react'
+import { useContext, useState } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { assets } from '../assets/assets'
-import { NavLink, useNavigate } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
 
+const links = [['/', 'Home'], ['/doctors', 'Doctors'], ['/about', 'About'], ['/contact', 'Contact']]
+
 const Navbar = () => {
-
-  const navigate = useNavigate()
-
   const [showMenu, setShowMenu] = useState(false)
-  const { token, setToken, userData } = useContext(AppContext)
+  const [showAccount, setShowAccount] = useState(false)
+  const { token, setToken, setUserData, userData } = useContext(AppContext)
+  const navigate = useNavigate()
 
   const logout = () => {
     localStorage.removeItem('token')
-    setToken(false)
+    setToken('')
+    setUserData(false)
+    setShowAccount(false)
+    setShowMenu(false)
     navigate('/login')
   }
 
   return (
-    <div className='flex items-center justify-between text-sm py-4 mb-5 border-b border-b-[#ADADAD]'>
-      <img onClick={() => navigate('/')} className='w-44 cursor-pointer' src={assets.logo} alt="" />
-      <ul className='md:flex items-start gap-5 font-medium hidden'>
-        <NavLink to='/' >
-          <li className='py-1'>HOME</li>
-          <hr className='border-none outline-none h-0.5 bg-primary w-3/5 m-auto hidden' />
-        </NavLink>
-        <NavLink to='/doctors' >
-          <li className='py-1'>ALL DOCTORS</li>
-          <hr className='border-none outline-none h-0.5 bg-primary w-3/5 m-auto hidden' />
-        </NavLink>
-        <NavLink to='/about' >
-          <li className='py-1'>ABOUT</li>
-          <hr className='border-none outline-none h-0.5 bg-primary w-3/5 m-auto hidden' />
-        </NavLink>
-        <NavLink to='/contact' >
-          <li className='py-1'>CONTACT</li>
-          <hr className='border-none outline-none h-0.5 bg-primary w-3/5 m-auto hidden' />
-        </NavLink>
-      </ul>
-
-      <div className='flex items-center gap-4 '>
-        {
-          token && userData
-            ? <div className='flex items-center gap-2 cursor-pointer group relative'>
-              <img className='w-8 rounded-full' src={userData.image} alt="" />
-              <img className='w-2.5' src={assets.dropdown_icon} alt="" />
-              <div className='absolute top-0 right-0 pt-14 text-base font-medium text-gray-600 z-20 hidden group-hover:block'>
-                <div className='min-w-48 bg-gray-50 rounded flex flex-col gap-4 p-4'>
-                  <p onClick={() => navigate('/my-profile')} className='hover:text-black cursor-pointer'>My Profile</p>
-                  <p onClick={() => navigate('/my-appointments')} className='hover:text-black cursor-pointer'>My Appointments</p>
-                  <p onClick={logout} className='hover:text-black cursor-pointer'>Logout</p>
-                </div>
-              </div>
-            </div>
-            : <button onClick={() => navigate('/login')} className='bg-primary text-white px-8 py-3 rounded-full font-light hidden md:block'>Create account</button>
-        }
-        <img onClick={() => setShowMenu(true)} className='w-6 md:hidden' src={assets.menu_icon} alt="" />
-
-        {/* ---- Mobile Menu ---- */}
-        <div className={`md:hidden ${showMenu ? 'fixed w-full' : 'h-0 w-0'} right-0 top-0 bottom-0 z-20 overflow-hidden bg-white transition-all`}>
-          <div className='flex items-center justify-between px-5 py-6'>
-            <img src={assets.logo} className='w-36' alt="" />
-            <img onClick={() => setShowMenu(false)} src={assets.cross_icon} className='w-7' alt="" />
-          </div>
-          <ul className='flex flex-col items-center gap-2 mt-5 px-5 text-lg font-medium'>
-            <NavLink onClick={() => setShowMenu(false)} to='/'><p className='px-4 py-2 rounded full inline-block'>HOME</p></NavLink>
-            <NavLink onClick={() => setShowMenu(false)} to='/doctors' ><p className='px-4 py-2 rounded full inline-block'>ALL DOCTORS</p></NavLink>
-            <NavLink onClick={() => setShowMenu(false)} to='/about' ><p className='px-4 py-2 rounded full inline-block'>ABOUT</p></NavLink>
-            <NavLink onClick={() => setShowMenu(false)} to='/contact' ><p className='px-4 py-2 rounded full inline-block'>CONTACT</p></NavLink>
-          </ul>
-        </div>
+    <header className='relative z-30 flex items-center justify-between gap-4 py-5'>
+      <Link to='/' aria-label='Mediqo home'><img className='w-36 sm:w-40' src={assets.logo} alt='Mediqo' /></Link>
+      <nav aria-label='Main navigation' className='hidden items-center gap-8 md:flex'>
+        {links.map(([to, label]) => <NavLink end={to === '/'} key={to} to={to} className={({ isActive }) => `text-sm font-semibold transition hover:text-primary ${isActive ? 'text-primary' : 'text-slate-600'}`}>{label}</NavLink>)}
+      </nav>
+      <div className='flex items-center gap-3'>
+        {token && userData ? <div className='relative'>
+          <button type='button' aria-label='Account menu' aria-expanded={showAccount} onClick={() => setShowAccount(!showAccount)} className='flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1 pr-3'><img className='h-9 w-9 rounded-full object-cover' src={userData.image || assets.profile_pic} alt='' /><span className='hidden text-sm font-semibold text-slate-700 sm:block'>My account</span><span aria-hidden='true'>⌄</span></button>
+          {showAccount && <div className='absolute right-0 top-full z-40 mt-2 flex min-w-48 flex-col rounded-2xl border border-slate-100 bg-white p-2 text-sm shadow-xl'><Link onClick={() => setShowAccount(false)} className='rounded-lg px-3 py-2 hover:bg-slate-50' to='/my-profile'>My profile</Link><Link onClick={() => setShowAccount(false)} className='rounded-lg px-3 py-2 hover:bg-slate-50' to='/my-appointments'>My appointments</Link><button onClick={logout} className='rounded-lg px-3 py-2 text-left hover:bg-slate-50'>Sign out</button></div>}
+        </div> : <Link to='/login' className='hidden rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 sm:inline-flex'>Get started</Link>}
+        <button type='button' aria-label={showMenu ? 'Close menu' : 'Open menu'} aria-expanded={showMenu} onClick={() => setShowMenu(!showMenu)} className='rounded-lg border border-slate-200 bg-white p-2 md:hidden'><img className='h-6 w-6' src={showMenu ? assets.cross_icon : assets.menu_icon} alt='' /></button>
       </div>
-    </div>
+      {showMenu && <nav aria-label='Mobile navigation' className='absolute inset-x-0 top-full z-30 flex flex-col gap-1 rounded-2xl border border-slate-100 bg-white p-4 shadow-xl md:hidden'>{links.map(([to, label]) => <NavLink onClick={() => setShowMenu(false)} key={to} to={to} className='rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-50'>{label}</NavLink>)}{!token && <Link onClick={() => setShowMenu(false)} to='/login' className='rounded-lg px-3 py-2 font-semibold text-primary'>Get started</Link>}</nav>}
+    </header>
   )
 }
 

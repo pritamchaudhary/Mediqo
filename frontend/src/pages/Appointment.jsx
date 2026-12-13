@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { AppContext } from '../context/AppContext'
 import { assets } from '../assets/assets'
@@ -92,7 +92,8 @@ const Appointment = () => {
             return navigate('/login')
         }
 
-        const date = docSlots[slotIndex][0].datetime
+        const date = docSlots[slotIndex]?.[0]?.datetime
+        if (!date || !slotTime) return toast.warning('Choose a date and time first')
 
         let day = date.getDate()
         let month = date.getMonth() + 1
@@ -164,20 +165,20 @@ const Appointment = () => {
                 <p >Booking slots</p>
                 <div className='flex gap-3 items-center w-full overflow-x-scroll mt-4'>
                     {docSlots.length && docSlots.map((item, index) => (
-                        <div onClick={() => setSlotIndex(index)} key={index} className={`text-center py-6 min-w-16 rounded-full cursor-pointer ${slotIndex === index ? 'bg-primary text-white' : 'border border-[#DDDDDD]'}`}>
-                            <p>{item[0] && daysOfWeek[item[0].datetime.getDay()]}</p>
-                            <p>{item[0] && item[0].datetime.getDate()}</p>
-                        </div>
+                        <button type='button' disabled={!item.length} onClick={() => { setSlotIndex(index); setSlotTime('') }} key={index} className={`text-center py-4 min-w-16 rounded-2xl ${slotIndex === index ? 'bg-primary text-white' : 'border border-[#DDDDDD]'} disabled:opacity-40 disabled:cursor-not-allowed`}>
+                            <span className='block'>{item[0] && daysOfWeek[item[0].datetime.getDay()]}</span>
+                            <span className='block'>{item[0] && item[0].datetime.getDate()}</span>
+                        </button>
                     ))}
                 </div>
 
                 <div className='flex items-center gap-3 w-full overflow-x-scroll mt-4'>
                     {docSlots.length && docSlots[slotIndex].map((item, index) => (
-                        <p onClick={() => setSlotTime(item.time)} key={index} className={`text-sm font-light  flex-shrink-0 px-5 py-2 rounded-full cursor-pointer ${item.time === slotTime ? 'bg-primary text-white' : 'text-[#949494] border border-[#B4B4B4]'}`}>{item.time.toLowerCase()}</p>
+                        <button type='button' onClick={() => setSlotTime(item.time)} key={index} className={`text-sm flex-shrink-0 px-5 py-2 rounded-full ${item.time === slotTime ? 'bg-primary text-white' : 'text-[#606a76] border border-[#B4B4B4]'}`}>{item.time}</button>
                     ))}
                 </div>
 
-                <button onClick={bookAppointment} className='bg-primary text-white text-sm font-light px-20 py-3 rounded-full my-6'>Book an appointment</button>
+                <button onClick={bookAppointment} disabled={!slotTime || !docSlots[slotIndex]?.length} className='bg-primary text-white text-sm px-12 py-3 rounded-full my-6 disabled:opacity-50 disabled:cursor-not-allowed'>Book an appointment</button>
             </div>
 
             {/* Listing Releated Doctors */}

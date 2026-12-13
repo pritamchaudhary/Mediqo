@@ -5,6 +5,7 @@ import bcrypt from "bcrypt";
 import validator from "validator";
 import { v2 as cloudinary } from "cloudinary";
 import userModel from "../models/userModel.js";
+import { cancelAndReleaseAppointment } from '../services/appointments.js';
 
 // API for admin login
 const loginAdmin = async (req, res) => {
@@ -46,7 +47,9 @@ const appointmentCancel = async (req, res) => {
     try {
 
         const { appointmentId } = req.body
-        await appointmentModel.findByIdAndUpdate(appointmentId, { cancelled: true })
+        if (!await cancelAndReleaseAppointment(appointmentId)) {
+            return res.json({ success: false, message: 'Appointment not found or already closed' })
+        }
 
         res.json({ success: true, message: 'Appointment Cancelled' })
 
@@ -66,7 +69,7 @@ const addDoctor = async (req, res) => {
         const imageFile = req.file
 
         // checking for all data to add doctor
-        if (!name || !email || !password || !speciality || !degree || !experience || !about || !fees || !address) {
+        if (!name || !email || !password || !speciality || !degree || !experience || !about || !fees || !address || !imageFile) {
             return res.json({ success: false, message: "Missing Details" })
         }
 
@@ -90,7 +93,7 @@ const addDoctor = async (req, res) => {
 
         const doctorData = {
             name,
-            email,
+            email: email.toLowerCase().trim(),
             image: imageUrl,
             password: hashedPassword,
             speciality,

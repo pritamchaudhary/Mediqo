@@ -1,94 +1,30 @@
 # Mediqo
 
->Mediqo is a MERN stack–based doctor appointment booking platform designed to streamline healthcare scheduling. It allows patients to browse available doctors by specialty, book appointments, and manage their schedules, while doctors can view and manage their bookings through a dedicated dashboard. The platform features authentication, responsive UI, and a user-friendly experience for both patients and healthcare providers.
-1. frontend live link:- https://mediqo-frontend.onrender.com/
-2. admin panel live link:- https://mediqo-admin.onrender.com/
+Mediqo is a doctor appointment platform with three apps in one repository: a patient website, an admin and doctor dashboard, and an Express API.
 
-##  Table of Contents
-- [About](#about)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Setup & Installation](#setup--installation)
-- [Usage](#usage)
-- [Contributing](#contributing)
-- [License](#license)
+## What it does
 
----
+- Patients browse doctors by speciality, book an available time, manage appointments, and pay online.
+- Admins add doctors, manage availability, and review appointments.
+- Doctors view their appointments, update their profile and availability, and complete or cancel visits.
 
-## About
-Mediqo is [insert concise description of your project—what it does, its purpose, and what makes it unique].  
-For example:  
-> Mediqo is a MERN stack–based doctor appointment booking platform built to simplify healthcare scheduling and management.  
-It enables patients to search for doctors by specialty, view profiles, and book appointments seamlessly, while providing doctors with a dedicated dashboard to manage their schedules.  
-With features like secure authentication, responsive design, and a clean UI, Mediqo ensures an efficient and user-friendly experience for both patients and healthcare providers.
+## Run locally
 
----
+Requires Node.js 20+, npm, MongoDB, and Cloudinary credentials for image uploads. Payment credentials are needed only for payment flows.
 
-## Features
+1. Copy each app's `.env.example` to `.env` and fill in the values. The backend expects `MONGODB_URI` to be the MongoDB server URL; it uses the `prescripto` database for compatibility with existing deployments.
+2. In `backend`, run `npm ci` and `npm start`.
+3. In `frontend`, run `npm ci` and `npm run dev`.
+4. In `admin`, run `npm ci` and `npm run dev -- --port 5174`.
 
-- **User Authentication** – Secure login and registration for patients and doctors.
-- **Doctor Search & Filter** – Browse and filter doctors by specialty or name.
-- **Appointment Booking** – Book, reschedule, or cancel appointments with ease.
-- **Doctor Dashboard** – Manage upcoming appointments and availability.
-- **Responsive Design** – Optimized for desktop, tablet, and mobile devices.
-- **Real-time Updates** – Appointment status updates without page refresh.
-- **Secure Data Handling** – Protects user data and appointment details.
----
+The frontend runs at `http://localhost:5173`, the dashboard at `http://localhost:5174`, and the API at `http://localhost:4000`. The API health endpoint is `/health`.
 
-## Tech Stack
+## Checks
 
-**Frontend:**  
-- React.js  
-- Tailwind CSS  
-- Axios (for API requests)  
+Run `npm run lint` and `npm run build` in both React apps. Run `node --check` on backend JavaScript files. GitHub Actions runs these checks on pushes and pull requests.
 
-**Backend:**  
-- Node.js  
-- Express.js  
+## Deployment
 
-**Database:**  
-- MongoDB (with Mongoose ODM)  
+Deploy each folder as a separate service from this repository. Set the environment variables from the example files in each service. Set `FRONTEND_URL` and `ADMIN_URL` to the deployed app origins without trailing slashes. The two Vite apps use the included `vercel.json` rewrites for client side routes. Keep all secret keys in the host environment, never in `VITE_` variables except the public Razorpay key ID.
 
-**Authentication & Security:**  
-- JSON Web Tokens (JWT)  
-- bcrypt.js (for password hashing)  
-
-**Other Tools & Libraries:**  
-- Cloudinary (for image storage)  
-- dotenv (for environment variables)  
-- Git & GitHub (version control)  
-
----
-
-## Setup & Installation
-1. Clone the repo  
-   ```bash
-   git clone https://github.com/pritamchaudhary/Mediqo.git
-   cd Mediqo
-2. Install dependencies
-  # for frontend
-  cd frontend && npm install
-
-  # for backend
-  cd backend && npm install
-
-3. Create your .env files in both frontend and backend, then add required environment variables like:
-  # Example:
-  API_URL=http://localhost:4000
-  DB_URI=your_database_connection_string
-
-4. Run the development servers
-  # In frontend folder
-  npm start
-  
-  # In backend folder
-  npm run dev
-
-5. Open your browser and head to:
-
-  Frontend: http://localhost:3000
-  
-  Backend: http://localhost:4000
-
-License
-Distributed under the MIT License — adjust if you’re using another license.
+Payment confirmation checks the provider order or session on the server. For production Stripe payments, add a signed webhook for reliable confirmation when a customer does not return to the website after checkout.
