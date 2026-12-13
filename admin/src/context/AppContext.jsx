@@ -5,7 +5,7 @@ export const AppContext = createContext()
 
 const AppContextProvider = (props) => {
 
-    const currency = import.meta.env.VITE_CURRENCY
+    const currency = import.meta.env.VITE_CURRENCY || '₹'
     const backendUrl = import.meta.env.VITE_BACKEND_URL
 
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -18,10 +18,12 @@ const AppContextProvider = (props) => {
 
     // Function to calculate the age eg. ( 20_01_2000 => 24 )
     const calculateAge = (dob) => {
-        const today = new Date()
         const birthDate = new Date(dob)
+        if (!dob || Number.isNaN(birthDate.getTime())) return '—'
+        const today = new Date()
         let age = today.getFullYear() - birthDate.getFullYear()
-        return age
+        if (today.getMonth() < birthDate.getMonth() || (today.getMonth() === birthDate.getMonth() && today.getDate() < birthDate.getDate())) age--
+        return age >= 0 ? age : '—'
     }
 
     const value = {

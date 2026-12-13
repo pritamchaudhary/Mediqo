@@ -58,7 +58,7 @@ const appointmentCancel = async (req, res) => {
             return res.json({ success: true, message: 'Appointment Cancelled' })
         }
 
-        res.json({ success: false, message: 'Appointment Cancelled' })
+        res.json({ success: false, message: 'Only unpaid upcoming appointments can be cancelled online' })
 
     } catch (error) {
         console.log(error)
@@ -109,6 +109,7 @@ const changeAvailablity = async (req, res) => {
         const { docId } = req.body
 
         const docData = await doctorModel.findById(docId)
+        if (!docData) return res.json({ success: false, message: 'Doctor not found' })
         await doctorModel.findByIdAndUpdate(docId, { available: !docData.available })
         res.json({ success: true, message: 'Availablity Changed' })
 
@@ -137,9 +138,14 @@ const doctorProfile = async (req, res) => {
 const updateDoctorProfile = async (req, res) => {
     try {
 
-        const { docId, fees, address, available } = req.body
+        const { docId, fees, address, available, about } = req.body
+        const numericFees = Number(fees)
+        if (!Number.isFinite(numericFees) || numericFees <= 0 || !address || typeof address.line1 !== 'string' || typeof about !== 'string' || !about.trim() || typeof available !== 'boolean') {
+            return res.json({ success: false, message: 'Enter valid profile details' })
+        }
 
-        await doctorModel.findByIdAndUpdate(docId, { fees, address, available })
+        const updated = await doctorModel.findByIdAndUpdate(docId, { fees: numericFees, address, available, about: about.trim() }, { runValidators: true })
+        if (!updated) return res.json({ success: false, message: 'Doctor not found' })
 
         res.json({ success: true, message: 'Profile Updated' })
 
@@ -160,7 +166,7 @@ const doctorDashboard = async (req, res) => {
         let earnings = 0
 
         appointments.map((item) => {
-            if (item.isCompleted || item.payment) {
+            if (!item.cancelled && (item.isCompleted || item.payment)) {
                 earnings += item.amount
             }
         })

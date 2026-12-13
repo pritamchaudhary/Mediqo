@@ -4,6 +4,7 @@ import { AppContext } from '../context/AppContext'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { assets } from '../assets/assets'
+import { bookingTimezone } from '../utils/bookingTime'
 
 const MyAppointments = () => {
 
@@ -70,15 +71,13 @@ const MyAppointments = () => {
             order_id: order.id,
             receipt: order.receipt,
             handler: async (response) => {
-
-                console.log(response)
-
                 try {
                     const { data } = await axios.post(backendUrl + "/api/user/verifyRazorpay", response, { headers: { token } });
                     if (data.success) {
+                        toast.success('Payment confirmed')
                         navigate('/my-appointments')
                         getUserAppointments()
-                    }
+                    } else toast.error(data.message || 'Payment could not be verified')
                 } catch (error) {
                     console.log(error)
                     toast.error(error.message)
@@ -133,7 +132,7 @@ const MyAppointments = () => {
 
     return (
         <main className='appointments-page'>
-            <div className='page-intro'><span className='eyebrow'>Your care, organized</span><h1>My appointments</h1><p>Review your upcoming visits and past appointments in one place.</p></div>
+            <div className='page-intro'><span className='eyebrow'>Your care, organized</span><h1>My appointments</h1><p>Review your upcoming visits and past appointments in one place. Times shown in {bookingTimezone}.</p></div>
             <div className='appointments-list'>
                 {!appointments.length && <div className='empty-panel'>{loading ? 'Loading appointments…' : <>No appointments yet. <Link to='/doctors'>Find a doctor</Link></>}</div>}
                 {appointments.map((item, index) => (

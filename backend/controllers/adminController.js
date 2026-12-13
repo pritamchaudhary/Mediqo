@@ -48,7 +48,7 @@ const appointmentCancel = async (req, res) => {
 
         const { appointmentId } = req.body
         if (!await cancelAndReleaseAppointment(appointmentId)) {
-            return res.json({ success: false, message: 'Appointment not found or already closed' })
+            return res.json({ success: false, message: 'Only unpaid upcoming appointments can be cancelled online' })
         }
 
         res.json({ success: true, message: 'Appointment Cancelled' })

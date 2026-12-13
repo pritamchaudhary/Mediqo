@@ -10,6 +10,12 @@ Mediqo is a doctor appointment platform with three apps in one repository: a pat
 
 Doctor cards on the patient site are loaded from the API. To show bookable doctors after deployment, sign in to the admin dashboard and add each doctor with their real details and portrait. The illustrated portraits on specialty cards are decorative.
 
+Until a specialty has five real profiles, the catalog fills remaining spaces with visibly labeled demo profiles. Demo profiles are illustrative, cannot be booked, and are never sent to the backend. Real doctor profiles always appear first.
+
+Booking slots use `BOOKING_TIMEZONE` on the backend and `VITE_BOOKING_TIMEZONE` on the frontend. Set both to the same IANA timezone; they default to `Asia/Kolkata`.
+
+Paid appointments are not cancelled through the app because it does not yet automate refunds. Handle those cancellations and refunds manually with the payment provider.
+
 ## Run locally
 
 Requires Node.js 20+, npm, MongoDB, and Cloudinary credentials for image uploads. Payment credentials are needed only for payment flows.

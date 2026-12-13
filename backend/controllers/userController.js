@@ -8,6 +8,7 @@ import { v2 as cloudinary } from 'cloudinary'
 import stripe from "stripe";
 import razorpay from 'razorpay';
 import { cancelAndReleaseAppointment } from '../services/appointments.js';
+import { bookingTimeAliases, normalizeBookingTime, validateBookingSlot } from '../services/bookingSlots.js';
 
 // Gateway Initialize
 const getStripe = () => new stripe(process.env.STRIPE_SECRET_KEY)
@@ -137,10 +138,11 @@ const bookAppointment = async (req, res) => {
 
     try {
 
-        const { userId, docId, slotDate, slotTime } = req.body
-        if (!/^\d{1,2}_\d{1,2}_\d{4}$/.test(slotDate || '') || !/^\d{1,2}:\d{2}\s?(AM|PM)$/i.test(slotTime || '')) {
+        const { userId, docId, slotDate, slotTime: requestedTime } = req.body
+        if (!validateBookingSlot(slotDate, requestedTime)) {
             return res.json({ success: false, message: 'Choose a valid appointment slot' })
         }
+        const slotTime = normalizeBookingTime(requestedTime)
         const docData = await doctorModel.findById(docId).select("-password")
         if (!docData?.available) {
             return res.json({ success: false, message: 'Doctor Not Available' })
@@ -149,7 +151,7 @@ const bookAppointment = async (req, res) => {
         if (!userData) return res.json({ success: false, message: 'User not found' })
         const slotPath = `slots_booked.${slotDate}`
         const reserved = await doctorModel.updateOne(
-            { _id: docId, available: true, [slotPath]: { $nin: [slotTime, slotTime.toLowerCase(), slotTime.toUpperCase()] } },
+            { _id: docId, available: true, [slotPath]: { $nin: bookingTimeAliases(slotTime) } },
             { $addToSet: { [slotPath]: slotTime } }
         )
         if (!reserved.modifiedCount) return res.json({ success: false, message: 'Slot Not Available' })

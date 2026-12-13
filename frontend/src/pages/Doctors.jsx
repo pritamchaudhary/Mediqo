@@ -24,6 +24,7 @@ const Doctors = () => {
       </div>
       <nav className='filter-pills' aria-label='Filter by specialty'><Link className={!speciality ? 'active' : ''} to='/doctors'>All specialties</Link>{specialityData.map(item => <Link className={speciality === item.speciality ? 'active' : ''} key={item.speciality} to={`/doctors/${encodeURIComponent(item.speciality)}`}>{item.speciality}</Link>)}</nav>
       <div className='directory-results'><h2>{speciality || 'All doctors'} <span>({filtered.length})</span></h2>{query && <span>Results for “{query}”</span>}</div>
+      {filtered.some(doctor => doctor.demo) && <p className='demo-notice'>Demo profiles show the catalog layout and cannot be booked. Available doctors are added by the Mediqo admin team.</p>}
       {filtered.length ? <div className='doctor-grid'>{filtered.map(doctor => <DoctorCard doctor={doctor} currencySymbol={currencySymbol} key={doctor._id} />)}</div> : <div className='empty-panel'>{doctorsLoading ? 'Loading doctor profiles…' : <>No doctors match these filters. <Link to='/doctors' onClick={() => { setQuery(''); setAvailabilityOnly(false) }}>View all doctors</Link></>}</div>}
     </main>
   )
