@@ -1,15 +1,13 @@
 import axios from 'axios';
-import React, { useContext, useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AppContext } from '../context/AppContext';
 import { toast } from 'react-toastify';
 
 const Verify = () => {
 
-    const [searchParams, setSearchParams] = useSearchParams()
-
-    const success = searchParams.get("success")
-    const appointmentId = searchParams.get("appointmentId")
+    const [searchParams] = useSearchParams()
+    const sessionId = searchParams.get('session_id')
 
     const { backendUrl, token } = useContext(AppContext)
 
@@ -20,7 +18,7 @@ const Verify = () => {
 
         try {
 
-            const { data } = await axios.post(backendUrl + "/api/user/verifyStripe", { success, appointmentId }, { headers: { token } })
+            const { data } = await axios.post(backendUrl + "/api/user/verifyStripe", { sessionId }, { headers: { token } })
 
             if (data.success) {
                 toast.success(data.message)
@@ -33,15 +31,20 @@ const Verify = () => {
         } catch (error) {
             toast.error(error.message)
             console.log(error)
+            navigate('/my-appointments')
         }
 
     }
 
     useEffect(() => {
-        if (token, appointmentId, success) {
+        if (token && sessionId) {
             verifyStripe()
+        } else if (!sessionId) {
+            navigate('/my-appointments')
+        } else if (!token) {
+            navigate('/login')
         }
-    }, [token])
+    }, [token, sessionId])
 
     return (
         <div className='min-h-[60vh] flex items-center justify-center'>

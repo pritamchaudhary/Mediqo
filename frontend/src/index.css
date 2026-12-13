@@ -4,9 +4,13 @@
 @tailwind components;
 @tailwind utilities;
 
-* {
-    font-family: Outfit;
-}
+* { font-family: Outfit, sans-serif; }
+body { background: #f8fbfc; color: #20313f; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #19a7ae; outline-offset: 3px; }
+.hero-shell { background: radial-gradient(circle at 82% 20%, #26a7a6 0%, transparent 35%), linear-gradient(125deg, #153d66 0%, #087e88 100%); }
+.section-kicker { color: #087e88; font-size: .75rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+.section-title { margin-top: .6rem; color: #17324a; font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 600; letter-spacing: -.035em; line-height: 1.15; }
 
 .active hr {
     @apply block
@@ -16,8 +20,4 @@
     .active  p{
        @apply text-white bg-primary
     }
-}
-
-::-webkit-scrollbar {
-    @apply hidden
 }

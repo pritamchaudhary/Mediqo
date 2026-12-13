@@ -1,22 +1,17 @@
-import React from 'react'
 import { specialityData } from '../assets/assets'
 import { Link } from 'react-router-dom'
 
-const SpecialityMenu = () => {
-    return (
-        <div id='speciality' className='flex flex-col items-center gap-4 py-16 text-[#262626]'>
-            <h1 className='text-3xl font-medium'>Find by Speciality</h1>
-            <p className='sm:w-1/3 text-center text-sm'>Simply browse through our extensive list of trusted doctors, schedule your appointment hassle-free.</p>
-            <div className='flex sm:justify-center gap-4 pt-5 w-full overflow-scroll '>
-                {specialityData.map((item, index) => (
-                    <Link to={`/doctors/${item.speciality}`} onClick={() => scrollTo(0, 0)} className='flex flex-col items-center text-xs cursor-pointer flex-shrink-0 hover:translate-y-[-10px] transition-all duration-500' key={index}>
-                        <img className='w-16 sm:w-24 mb-2 ' src={item.image} alt="" />
-                        <p>{item.speciality}</p>
-                    </Link>
-                ))}
-            </div>
-        </div>
-    )
-}
+const SpecialityMenu = () => (
+  <section id='speciality' className='py-20'>
+    <div className='mb-9 flex flex-wrap items-end justify-between gap-4'><div><span className='section-kicker'>Explore care</span><h2 className='section-title'>Find your specialist</h2><p className='mt-3 text-slate-500'>The care you need starts with the right expert.</p></div><Link to='/doctors' className='font-semibold text-primary hover:underline'>View all doctors →</Link></div>
+    <div className='grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6'>
+      {specialityData.map(item => (
+        <Link to={`/doctors/${encodeURIComponent(item.speciality)}`} className='group flex flex-col items-center justify-center gap-4 rounded-2xl border border-slate-100 bg-white px-3 py-7 text-center shadow-sm transition hover:-translate-y-1 hover:border-teal-200 hover:shadow-lg' key={item.speciality}>
+          <span className='flex h-20 w-20 items-center justify-center rounded-2xl bg-[#eaf6f4] transition group-hover:bg-[#d9f0ec]'><img className='h-14 w-14 object-contain' src={item.image} alt='' /></span><span className='text-sm font-semibold text-slate-700'>{item.speciality}</span>
+        </Link>
+      ))}
+    </div>
+  </section>
+)
 
 export default SpecialityMenu

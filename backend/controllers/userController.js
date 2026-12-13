@@ -7,13 +7,11 @@ import appointmentModel from "../models/appointmentModel.js";
 import { v2 as cloudinary } from 'cloudinary'
 import stripe from "stripe";
 import razorpay from 'razorpay';
+import { cancelAndReleaseAppointment } from '../services/appointments.js';
 
 // Gateway Initialize
-const stripeInstance = new stripe(process.env.STRIPE_SECRET_KEY)
-const razorpayInstance = new razorpay({
-    key_id: process.env.RAZORPAY_KEY_ID,
-    key_secret: process.env.RAZORPAY_KEY_SECRET,
-})
+const getStripe = () => new stripe(process.env.STRIPE_SECRET_KEY)
+const getRazorpay = () => new razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
 
 // API to register user
 const registerUser = async (req, res) => {
@@ -30,6 +28,9 @@ const registerUser = async (req, res) => {
         if (!validator.isEmail(email)) {
             return res.json({ success: false, message: "Please enter a valid email" })
         }
+        if (await userModel.exists({ email: email.toLowerCase().trim() })) {
+            return res.json({ success: false, message: 'An account with this email already exists' })
+        }
 
         // validating strong password
         if (password.length < 8) {
@@ -42,7 +43,7 @@ const registerUser = async (req, res) => {
 
         const userData = {
             name,
-            email,
+            email: email.toLowerCase().trim(),
             password: hashedPassword,
         }
 
@@ -54,7 +55,7 @@ const registerUser = async (req, res) => {
 
     } catch (error) {
         console.log(error)
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: error.code === 11000 ? 'An account with this email already exists' : 'Could not create account' })
     }
 }
 
@@ -63,7 +64,8 @@ const loginUser = async (req, res) => {
 
     try {
         const { email, password } = req.body;
-        const user = await userModel.findOne({ email })
+        if (!email || !password) return res.json({ success: false, message: 'Enter your email and password' })
+        const user = await userModel.findOne({ email: email.toLowerCase().trim() })
 
         if (!user) {
             return res.json({ success: false, message: "User does not exist" })
@@ -136,36 +138,29 @@ const bookAppointment = async (req, res) => {
     try {
 
         const { userId, docId, slotDate, slotTime } = req.body
+        if (!/^\d{1,2}_\d{1,2}_\d{4}$/.test(slotDate || '') || !/^\d{1,2}:\d{2}\s?(AM|PM)$/i.test(slotTime || '')) {
+            return res.json({ success: false, message: 'Choose a valid appointment slot' })
+        }
         const docData = await doctorModel.findById(docId).select("-password")
-
-        if (!docData.available) {
+        if (!docData?.available) {
             return res.json({ success: false, message: 'Doctor Not Available' })
         }
-
-        let slots_booked = docData.slots_booked
-
-        // checking for slot availablity 
-        if (slots_booked[slotDate]) {
-            if (slots_booked[slotDate].includes(slotTime)) {
-                return res.json({ success: false, message: 'Slot Not Available' })
-            }
-            else {
-                slots_booked[slotDate].push(slotTime)
-            }
-        } else {
-            slots_booked[slotDate] = []
-            slots_booked[slotDate].push(slotTime)
-        }
-
         const userData = await userModel.findById(userId).select("-password")
-
-        delete docData.slots_booked
+        if (!userData) return res.json({ success: false, message: 'User not found' })
+        const slotPath = `slots_booked.${slotDate}`
+        const reserved = await doctorModel.updateOne(
+            { _id: docId, available: true, [slotPath]: { $ne: slotTime } },
+            { $addToSet: { [slotPath]: slotTime } }
+        )
+        if (!reserved.modifiedCount) return res.json({ success: false, message: 'Slot Not Available' })
+        const safeDocData = docData.toObject()
+        delete safeDocData.slots_booked
 
         const appointmentData = {
             userId,
             docId,
             userData,
-            docData,
+            docData: safeDocData,
             amount: docData.fees,
             slotTime,
             slotDate,
@@ -173,10 +168,12 @@ const bookAppointment = async (req, res) => {
         }
 
         const newAppointment = new appointmentModel(appointmentData)
-        await newAppointment.save()
-
-        // save new slots data in docData
-        await doctorModel.findByIdAndUpdate(docId, { slots_booked })
+        try {
+            await newAppointment.save()
+        } catch (error) {
+            await doctorModel.updateOne({ _id: docId }, { $pull: { [slotPath]: slotTime } })
+            throw error
+        }
 
         res.json({ success: true, message: 'Appointment Booked' })
 
@@ -192,25 +189,9 @@ const cancelAppointment = async (req, res) => {
     try {
 
         const { userId, appointmentId } = req.body
-        const appointmentData = await appointmentModel.findById(appointmentId)
-
-        // verify appointment user 
-        if (appointmentData.userId !== userId) {
-            return res.json({ success: false, message: 'Unauthorized action' })
+        if (!await cancelAndReleaseAppointment(appointmentId, { userId, payment: false })) {
+            return res.json({ success: false, message: 'Only unpaid upcoming appointments can be cancelled online' })
         }
-
-        await appointmentModel.findByIdAndUpdate(appointmentId, { cancelled: true })
-
-        // releasing doctor slot 
-        const { docId, slotDate, slotTime } = appointmentData
-
-        const doctorData = await doctorModel.findById(docId)
-
-        let slots_booked = doctorData.slots_booked
-
-        slots_booked[slotDate] = slots_booked[slotDate].filter(e => e !== slotTime)
-
-        await doctorModel.findByIdAndUpdate(docId, { slots_booked })
 
         res.json({ success: true, message: 'Appointment Cancelled' })
 
@@ -242,7 +223,7 @@ const paymentRazorpay = async (req, res) => {
         const { appointmentId } = req.body
         const appointmentData = await appointmentModel.findById(appointmentId)
 
-        if (!appointmentData || appointmentData.cancelled) {
+        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment) {
             return res.json({ success: false, message: 'Appointment Cancelled or not found' })
         }
 
@@ -254,7 +235,8 @@ const paymentRazorpay = async (req, res) => {
         }
 
         // creation of an order
-        const order = await razorpayInstance.orders.create(options)
+        const order = await getRazorpay().orders.create(options)
+        await appointmentModel.findByIdAndUpdate(appointmentId, { razorpayOrderId: order.id })
 
         res.json({ success: true, order })
 
@@ -268,10 +250,12 @@ const paymentRazorpay = async (req, res) => {
 const verifyRazorpay = async (req, res) => {
     try {
         const { razorpay_order_id } = req.body
-        const orderInfo = await razorpayInstance.orders.fetch(razorpay_order_id)
+        const appointment = await appointmentModel.findOne({ razorpayOrderId: razorpay_order_id, userId: req.body.userId, cancelled: false })
+        if (!appointment) return res.json({ success: false, message: 'Payment not found' })
+        const orderInfo = await getRazorpay().orders.fetch(razorpay_order_id)
 
-        if (orderInfo.status === 'paid') {
-            await appointmentModel.findByIdAndUpdate(orderInfo.receipt, { payment: true })
+        if (orderInfo.status === 'paid' && orderInfo.receipt === appointment.id && Number(orderInfo.amount) === appointment.amount * 100) {
+            await appointmentModel.findByIdAndUpdate(appointment.id, { payment: true })
             res.json({ success: true, message: "Payment Successful" })
         }
         else {
@@ -288,13 +272,14 @@ const paymentStripe = async (req, res) => {
     try {
 
         const { appointmentId } = req.body
-        const { origin } = req.headers
+        const origin = process.env.FRONTEND_URL
 
         const appointmentData = await appointmentModel.findById(appointmentId)
 
-        if (!appointmentData || appointmentData.cancelled) {
+        if (!appointmentData || appointmentData.userId !== req.body.userId || appointmentData.cancelled || appointmentData.payment) {
             return res.json({ success: false, message: 'Appointment Cancelled or not found' })
         }
+        if (!origin) return res.json({ success: false, message: 'Payment return URL is not configured' })
 
         const currency = process.env.CURRENCY.toLocaleLowerCase()
 
@@ -309,12 +294,14 @@ const paymentStripe = async (req, res) => {
             quantity: 1
         }]
 
-        const session = await stripeInstance.checkout.sessions.create({
-            success_url: `${origin}/verify?success=true&appointmentId=${appointmentData._id}`,
-            cancel_url: `${origin}/verify?success=false&appointmentId=${appointmentData._id}`,
+        const session = await getStripe().checkout.sessions.create({
+            success_url: `${origin}/verify?session_id={CHECKOUT_SESSION_ID}`,
+            cancel_url: `${origin}/my-appointments`,
             line_items: line_items,
             mode: 'payment',
+            client_reference_id: appointmentData.id,
         })
+        await appointmentModel.findByIdAndUpdate(appointmentId, { stripeSessionId: session.id })
 
         res.json({ success: true, session_url: session.url });
 
@@ -327,14 +314,15 @@ const paymentStripe = async (req, res) => {
 const verifyStripe = async (req, res) => {
     try {
 
-        const { appointmentId, success } = req.body
-
-        if (success === "true") {
-            await appointmentModel.findByIdAndUpdate(appointmentId, { payment: true })
-            return res.json({ success: true, message: 'Payment Successful' })
+        const { sessionId, userId } = req.body
+        const appointment = await appointmentModel.findOne({ stripeSessionId: sessionId, userId, cancelled: false })
+        if (!appointment) return res.json({ success: false, message: 'Payment not found' })
+        const session = await getStripe().checkout.sessions.retrieve(sessionId)
+        if (session.payment_status !== 'paid' || session.client_reference_id !== appointment.id || session.amount_total !== appointment.amount * 100) {
+            return res.json({ success: false, message: 'Payment not completed' })
         }
-
-        res.json({ success: false, message: 'Payment Failed' })
+        await appointmentModel.findByIdAndUpdate(appointment.id, { payment: true })
+        res.json({ success: true, message: 'Payment Successful' })
 
     } catch (error) {
         console.log(error)

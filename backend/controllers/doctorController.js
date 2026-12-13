@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import doctorModel from "../models/doctorModel.js";
 import appointmentModel from "../models/appointmentModel.js";
+import { cancelAndReleaseAppointment } from '../services/appointments.js';
 
 // API for doctor Login 
 const loginDoctor = async (req, res) => {
@@ -9,7 +10,8 @@ const loginDoctor = async (req, res) => {
     try {
 
         const { email, password } = req.body
-        const user = await doctorModel.findOne({ email })
+        if (!email || !password) return res.json({ success: false, message: 'Enter your email and password' })
+        const user = await doctorModel.findOne({ email: email.toLowerCase().trim() })
 
         if (!user) {
             return res.json({ success: false, message: "Invalid credentials" })
@@ -52,9 +54,7 @@ const appointmentCancel = async (req, res) => {
 
         const { docId, appointmentId } = req.body
 
-        const appointmentData = await appointmentModel.findById(appointmentId)
-        if (appointmentData && appointmentData.docId === docId) {
-            await appointmentModel.findByIdAndUpdate(appointmentId, { cancelled: true })
+        if (await cancelAndReleaseAppointment(appointmentId, { docId })) {
             return res.json({ success: true, message: 'Appointment Cancelled' })
         }
 
@@ -74,7 +74,7 @@ const appointmentComplete = async (req, res) => {
         const { docId, appointmentId } = req.body
 
         const appointmentData = await appointmentModel.findById(appointmentId)
-        if (appointmentData && appointmentData.docId === docId) {
+        if (appointmentData && appointmentData.docId === docId && !appointmentData.cancelled) {
             await appointmentModel.findByIdAndUpdate(appointmentId, { isCompleted: true })
             return res.json({ success: true, message: 'Appointment Completed' })
         }

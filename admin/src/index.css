@@ -3,10 +3,6 @@
 @tailwind components;
 @tailwind utilities;
 
-*{
-    font-family: Outfit;
-}
-
-::-webkit-scrollbar{
-    display: none;
-}
+* { font-family: Outfit, sans-serif; }
+body { background: #f6fafb; color: #20313f; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #19a7ae; outline-offset: 3px; }
