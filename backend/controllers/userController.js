@@ -149,7 +149,7 @@ const bookAppointment = async (req, res) => {
         if (!userData) return res.json({ success: false, message: 'User not found' })
         const slotPath = `slots_booked.${slotDate}`
         const reserved = await doctorModel.updateOne(
-            { _id: docId, available: true, [slotPath]: { $ne: slotTime } },
+            { _id: docId, available: true, [slotPath]: { $nin: [slotTime, slotTime.toLowerCase(), slotTime.toUpperCase()] } },
             { $addToSet: { [slotPath]: slotTime } }
         )
         if (!reserved.modifiedCount) return res.json({ success: false, message: 'Slot Not Available' })

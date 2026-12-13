@@ -1,36 +1,11 @@
 import { useContext, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { AdminContext } from '../../context/AdminContext'
 
 const DoctorsList = () => {
-
-  const { doctors, changeAvailability , aToken , getAllDoctors} = useContext(AdminContext)
-
-  useEffect(() => {
-    if (aToken) {
-        getAllDoctors()
-    }
-}, [aToken])
-
-  return (
-    <div className='m-5 max-h-[90vh] overflow-y-scroll'>
-      <h1 className='text-lg font-medium'>All Doctors</h1>
-      <div className='w-full flex flex-wrap gap-4 pt-5 gap-y-6'>
-        {doctors.map((item, index) => (
-          <div className='border border-[#C9D8FF] rounded-xl max-w-56 overflow-hidden cursor-pointer group' key={index}>
-            <img className='bg-[#EAEFFF] group-hover:bg-primary transition-all duration-500' src={item.image} alt="" />
-            <div className='p-4'>
-              <p className='text-[#262626] text-lg font-medium'>{item.name}</p>
-              <p className='text-[#5C5C5C] text-sm'>{item.speciality}</p>
-              <div className='mt-2 flex items-center gap-1 text-sm'>
-                <input onChange={()=>changeAvailability(item._id)} type="checkbox" checked={item.available} />
-                <p>Available</p>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
+  const { doctors, changeAvailability, aToken, getAllDoctors } = useContext(AdminContext)
+  useEffect(() => { if (aToken) getAllDoctors() }, [aToken])
+  return <main className='admin-list-page'><div className='admin-list-heading'><div><span>CARE TEAM</span><h1>Doctors</h1><p>Manage each doctor’s availability.</p></div><Link to='/add-doctor'>+ Add doctor</Link></div>{doctors.length ? <div className='admin-doctor-grid'>{doctors.map(doctor => <article className='admin-doctor-card' key={doctor._id}><div className='admin-doctor-photo'><img src={doctor.image} alt={doctor.name} /></div><div className='admin-doctor-details'><h2>{doctor.name}</h2><p>{doctor.speciality}</p><label><input type='checkbox' checked={doctor.available} onChange={() => changeAvailability(doctor._id)} /> Available for booking</label></div></article>)}</div> : <div className='dashboard-empty'>No doctors have been added yet. <Link to='/add-doctor'>Add a doctor</Link> to show their profile on the website.</div>}</main>
 }
 
 export default DoctorsList

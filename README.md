@@ -8,6 +8,8 @@ Mediqo is a doctor appointment platform with three apps in one repository: a pat
 - Admins add doctors, manage availability, and review appointments.
 - Doctors view their appointments, update their profile and availability, and complete or cancel visits.
 
+Doctor cards on the patient site are loaded from the API. To show bookable doctors after deployment, sign in to the admin dashboard and add each doctor with their real details and portrait. The illustrated portraits on specialty cards are decorative.
+
 ## Run locally
 
 Requires Node.js 20+, npm, MongoDB, and Cloudinary credentials for image uploads. Payment credentials are needed only for payment flows.

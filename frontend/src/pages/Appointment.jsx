@@ -1,190 +1,70 @@
-import { useContext, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { AppContext } from '../context/AppContext'
-import { assets } from '../assets/assets'
-import RelatedDoctors from '../components/RelatedDoctors'
+import { useContext, useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
+import { AppContext } from '../context/AppContext'
+import RelatedDoctors from '../components/RelatedDoctors'
+
+const slotDateKey = date => `${date.getDate()}_${date.getMonth() + 1}_${date.getFullYear()}`
 
 const Appointment = () => {
+  const { docId } = useParams()
+  const navigate = useNavigate()
+  const { doctors, doctorsLoading, currencySymbol, backendUrl, token, getDoctosData } = useContext(AppContext)
+  const doctor = doctors.find(item => item._id === docId)
+  const [selectedDay, setSelectedDay] = useState(0)
+  const [selectedTime, setSelectedTime] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-    const { docId } = useParams()
-    const { doctors, currencySymbol, backendUrl, token, getDoctosData } = useContext(AppContext)
-    const daysOfWeek = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
-
-    const [docInfo, setDocInfo] = useState(false)
-    const [docSlots, setDocSlots] = useState([])
-    const [slotIndex, setSlotIndex] = useState(0)
-    const [slotTime, setSlotTime] = useState('')
-
-    const navigate = useNavigate()
-
-    const fetchDocInfo = async () => {
-        const docInfo = doctors.find((doc) => doc._id === docId)
-        setDocInfo(docInfo)
-    }
-
-    const getAvailableSolts = async () => {
-
-        setDocSlots([])
-
-        // getting current date
-        let today = new Date()
-
-        for (let i = 0; i < 7; i++) {
-
-            // getting date with index 
-            let currentDate = new Date(today)
-            currentDate.setDate(today.getDate() + i)
-
-            // setting end time of the date with index
-            let endTime = new Date()
-            endTime.setDate(today.getDate() + i)
-            endTime.setHours(21, 0, 0, 0)
-
-            // setting hours 
-            if (today.getDate() === currentDate.getDate()) {
-                currentDate.setHours(currentDate.getHours() > 10 ? currentDate.getHours() + 1 : 10)
-                currentDate.setMinutes(currentDate.getMinutes() > 30 ? 30 : 0)
-            } else {
-                currentDate.setHours(10)
-                currentDate.setMinutes(0)
-            }
-
-            let timeSlots = [];
-
-
-            while (currentDate < endTime) {
-                let formattedTime = currentDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-                let day = currentDate.getDate()
-                let month = currentDate.getMonth() + 1
-                let year = currentDate.getFullYear()
-
-                const slotDate = day + "_" + month + "_" + year
-                const slotTime = formattedTime
-
-                const isSlotAvailable = docInfo.slots_booked[slotDate] && docInfo.slots_booked[slotDate].includes(slotTime) ? false : true
-
-                if (isSlotAvailable) {
-
-                    // Add slot to array
-                    timeSlots.push({
-                        datetime: new Date(currentDate),
-                        time: formattedTime
-                    })
-                }
-
-                // Increment current time by 30 minutes
-                currentDate.setMinutes(currentDate.getMinutes() + 30);
-            }
-
-            setDocSlots(prev => ([...prev, timeSlots]))
-
+  const days = useMemo(() => {
+    if (!doctor) return []
+    const now = new Date()
+    return Array.from({ length: 7 }, (_, dayOffset) => {
+      const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset)
+      const key = slotDateKey(day)
+      const booked = doctor.slots_booked?.[key] || []
+      const times = []
+      for (let hour = 10; hour < 21; hour++) {
+        for (const minute of [0, 30]) {
+          const date = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute)
+          const time = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+          if (date.getTime() > now.getTime() + 60 * 60 * 1000 && !booked.some(value => value.toUpperCase() === time.toUpperCase())) times.push(time)
         }
+      }
+      return { date: day, key, times }
+    })
+  }, [doctor])
 
-    }
+  const bookAppointment = async () => {
+    if (!token) { toast.warning('Sign in to book an appointment'); navigate('/login'); return }
+    const selected = days[selectedDay]
+    if (!selected || !selectedTime || !selected.times.includes(selectedTime)) { toast.warning('Choose an available date and time'); return }
+    setSubmitting(true)
+    try {
+      const { data } = await axios.post(`${backendUrl}/api/user/book-appointment`, { docId, slotDate: selected.key, slotTime: selectedTime }, { headers: { token } })
+      if (!data.success) { toast.error(data.message); await getDoctosData(); return }
+      toast.success('Appointment booked')
+      await getDoctosData()
+      navigate('/my-appointments')
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not book this appointment')
+    } finally { setSubmitting(false) }
+  }
 
-    const bookAppointment = async () => {
+  if (doctorsLoading) return <div className='empty-panel my-16'>Loading doctor profile…</div>
+  if (!doctor) return <div className='empty-panel my-16'>This doctor profile is unavailable. <Link to='/doctors'>Browse doctors</Link></div>
 
-        if (!token) {
-            toast.warning('Login to book appointment')
-            return navigate('/login')
-        }
-
-        const date = docSlots[slotIndex]?.[0]?.datetime
-        if (!date || !slotTime) return toast.warning('Choose a date and time first')
-
-        let day = date.getDate()
-        let month = date.getMonth() + 1
-        let year = date.getFullYear()
-
-        const slotDate = day + "_" + month + "_" + year
-
-        try {
-
-            const { data } = await axios.post(backendUrl + '/api/user/book-appointment', { docId, slotDate, slotTime }, { headers: { token } })
-            if (data.success) {
-                toast.success(data.message)
-                getDoctosData()
-                navigate('/my-appointments')
-            } else {
-                toast.error(data.message)
-            }
-
-        } catch (error) {
-            console.log(error)
-            toast.error(error.message)
-        }
-
-    }
-
-    useEffect(() => {
-        if (doctors.length > 0) {
-            fetchDocInfo()
-        }
-    }, [doctors, docId])
-
-    useEffect(() => {
-        if (docInfo) {
-            getAvailableSolts()
-        }
-    }, [docInfo])
-
-    return docInfo ? (
-        <div>
-
-            {/* ---------- Doctor Details ----------- */}
-            <div className='flex flex-col sm:flex-row gap-4'>
-                <div>
-                    <img className='bg-primary w-full sm:max-w-72 rounded-lg' src={docInfo.image} alt="" />
-                </div>
-
-                <div className='flex-1 border border-[#ADADAD] rounded-lg p-8 py-7 bg-white mx-2 sm:mx-0 mt-[-80px] sm:mt-0'>
-
-                    {/* ----- Doc Info : name, degree, experience ----- */}
-
-                    <p className='flex items-center gap-2 text-3xl font-medium text-gray-700'>{docInfo.name} <img className='w-5' src={assets.verified_icon} alt="" /></p>
-                    <div className='flex items-center gap-2 mt-1 text-gray-600'>
-                        <p>{docInfo.degree} - {docInfo.speciality}</p>
-                        <button className='py-0.5 px-2 border text-xs rounded-full'>{docInfo.experience}</button>
-                    </div>
-
-                    {/* ----- Doc About ----- */}
-                    <div>
-                        <p className='flex items-center gap-1 text-sm font-medium text-[#262626] mt-3'>About <img className='w-3' src={assets.info_icon} alt="" /></p>
-                        <p className='text-sm text-gray-600 max-w-[700px] mt-1'>{docInfo.about}</p>
-                    </div>
-
-                    <p className='text-gray-600 font-medium mt-4'>Appointment fee: <span className='text-gray-800'>{currencySymbol}{docInfo.fees}</span> </p>
-                </div>
-            </div>
-
-            {/* Booking slots */}
-            <div className='sm:ml-72 sm:pl-4 mt-8 font-medium text-[#565656]'>
-                <p >Booking slots</p>
-                <div className='flex gap-3 items-center w-full overflow-x-scroll mt-4'>
-                    {docSlots.length && docSlots.map((item, index) => (
-                        <button type='button' disabled={!item.length} onClick={() => { setSlotIndex(index); setSlotTime('') }} key={index} className={`text-center py-4 min-w-16 rounded-2xl ${slotIndex === index ? 'bg-primary text-white' : 'border border-[#DDDDDD]'} disabled:opacity-40 disabled:cursor-not-allowed`}>
-                            <span className='block'>{item[0] && daysOfWeek[item[0].datetime.getDay()]}</span>
-                            <span className='block'>{item[0] && item[0].datetime.getDate()}</span>
-                        </button>
-                    ))}
-                </div>
-
-                <div className='flex items-center gap-3 w-full overflow-x-scroll mt-4'>
-                    {docSlots.length && docSlots[slotIndex].map((item, index) => (
-                        <button type='button' onClick={() => setSlotTime(item.time)} key={index} className={`text-sm flex-shrink-0 px-5 py-2 rounded-full ${item.time === slotTime ? 'bg-primary text-white' : 'text-[#606a76] border border-[#B4B4B4]'}`}>{item.time}</button>
-                    ))}
-                </div>
-
-                <button onClick={bookAppointment} disabled={!slotTime || !docSlots[slotIndex]?.length} className='bg-primary text-white text-sm px-12 py-3 rounded-full my-6 disabled:opacity-50 disabled:cursor-not-allowed'>Book an appointment</button>
-            </div>
-
-            {/* Listing Releated Doctors */}
-            <RelatedDoctors speciality={docInfo.speciality} docId={docId} />
-        </div>
-    ) : null
+  return <main className='appointment-page'>
+    <Link className='back-link' to='/doctors'>← All doctors</Link>
+    <div className='appointment-layout'>
+      <div className='appointment-main'>
+        <section className='profile-card'><div className='profile-image'><img src={doctor.image} alt={doctor.name} /></div><div className='profile-copy'><span className={`availability ${doctor.available ? 'is-available' : ''}`}><span className='availability-dot' />{doctor.available ? 'Available for booking' : 'Currently unavailable'}</span><h1>{doctor.name}</h1><p className='profile-specialty'>{doctor.speciality}</p><div className='profile-meta'><span>{doctor.degree}</span><span>{doctor.experience} experience</span></div><div className='profile-rule' /><h2>About this doctor</h2><p className='profile-about'>{doctor.about}</p></div></section>
+        <section className='booking-card'><span className='eyebrow'>Make an appointment</span><h2>Choose a date and time</h2><p>Select an open slot that works for you.</p><div className='day-list'>{days.map((day, index) => <button type='button' key={day.key} disabled={!day.times.length || !doctor.available} onClick={() => { setSelectedDay(index); setSelectedTime('') }} className={`day-button ${selectedDay === index ? 'selected' : ''}`}><span>{day.date.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>{day.date.getDate()}</strong><span>{day.date.toLocaleDateString('en-US', { month: 'short' })}</span></button>)}</div>{days[selectedDay]?.times.length ? <div className='time-list'>{days[selectedDay].times.map(time => <button type='button' className={`time-button ${selectedTime === time ? 'selected' : ''}`} onClick={() => setSelectedTime(time)} key={time}>{time}</button>)}</div> : <p className='no-slots'>No slots are available on this day. Please choose another date.</p>}</section>
+      </div>
+      <aside className='booking-summary'><span className='eyebrow'>Your visit</span><h2>Appointment summary</h2><div className='summary-doctor'><img src={doctor.image} alt='' /><div><strong>{doctor.name}</strong><span>{doctor.speciality}</span></div></div><div className='summary-row'><span>Consultation fee</span><strong>{currencySymbol}{doctor.fees}</strong></div><div className='summary-row'><span>Selected time</span><strong>{selectedTime ? `${days[selectedDay]?.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${selectedTime}` : 'Choose a slot'}</strong></div><button className='button button-primary summary-button' disabled={!doctor.available || !selectedTime || submitting} onClick={bookAppointment}>{submitting ? 'Booking…' : 'Confirm appointment'} <span aria-hidden='true'>↗</span></button><p className='summary-note'>You can review your booking in My appointments.</p></aside>
+    </div>
+    <RelatedDoctors speciality={doctor.speciality} docId={docId} />
+  </main>
 }
 
 export default Appointment

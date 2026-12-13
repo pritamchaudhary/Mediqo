@@ -1,175 +1,64 @@
-import { useContext, useState } from 'react'
-import { assets } from '../../assets/assets'
+import { useContext, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 import axios from 'axios'
+import { assets } from '../../assets/assets'
 import { AdminContext } from '../../context/AdminContext'
 import { AppContext } from '../../context/AppContext'
 
+const specialties = ['General physician', 'Gynecologist', 'Dermatologist', 'Pediatricians', 'Neurologist', 'Gastroenterologist']
+
 const AddDoctor = () => {
+  const [photo, setPhoto] = useState(null)
+  const [preview, setPreview] = useState('')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [experience, setExperience] = useState('1 Year')
+  const [fees, setFees] = useState('')
+  const [about, setAbout] = useState('')
+  const [speciality, setSpeciality] = useState(specialties[0])
+  const [degree, setDegree] = useState('')
+  const [address1, setAddress1] = useState('')
+  const [address2, setAddress2] = useState('')
+  const [saving, setSaving] = useState(false)
+  const { backendUrl } = useContext(AppContext)
+  const { aToken, getAllDoctors } = useContext(AdminContext)
+  const navigate = useNavigate()
 
-    const [docImg, setDocImg] = useState(false)
-    const [name, setName] = useState('')
-    const [email, setEmail] = useState('')
-    const [password, setPassword] = useState('')
-    const [experience, setExperience] = useState('1 Year')
-    const [fees, setFees] = useState('')
-    const [about, setAbout] = useState('')
-    const [speciality, setSpeciality] = useState('General physician')
-    const [degree, setDegree] = useState('')
-    const [address1, setAddress1] = useState('')
-    const [address2, setAddress2] = useState('')
+  useEffect(() => {
+    if (!photo) { setPreview(''); return }
+    const url = URL.createObjectURL(photo)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [photo])
 
-    const { backendUrl } = useContext(AppContext)
-    const { aToken } = useContext(AdminContext)
+  const submit = async event => {
+    event.preventDefault()
+    if (!photo) { toast.error('Choose a doctor photo'); return }
+    setSaving(true)
+    try {
+      const form = new FormData()
+      form.append('image', photo)
+      form.append('name', name.trim())
+      form.append('email', email.trim())
+      form.append('password', password)
+      form.append('experience', experience)
+      form.append('fees', Number(fees))
+      form.append('about', about.trim())
+      form.append('speciality', speciality)
+      form.append('degree', degree.trim())
+      form.append('address', JSON.stringify({ line1: address1.trim(), line2: address2.trim() }))
+      const { data } = await axios.post(`${backendUrl}/api/admin/add-doctor`, form, { headers: { aToken } })
+      if (!data.success) { toast.error(data.message); return }
+      toast.success('Doctor added')
+      await getAllDoctors()
+      navigate('/doctor-list')
+    } catch (error) { toast.error(error.response?.data?.message || 'Could not add doctor') }
+    finally { setSaving(false) }
+  }
 
-    const onSubmitHandler = async (event) => {
-        event.preventDefault()
-
-        try {
-
-            if (!docImg) {
-                return toast.error('Image Not Selected')
-            }
-
-            const formData = new FormData();
-
-            formData.append('image', docImg)
-            formData.append('name', name)
-            formData.append('email', email)
-            formData.append('password', password)
-            formData.append('experience', experience)
-            formData.append('fees', Number(fees))
-            formData.append('about', about)
-            formData.append('speciality', speciality)
-            formData.append('degree', degree)
-            formData.append('address', JSON.stringify({ line1: address1, line2: address2 }))
-
-            // console log formdata            
-            formData.forEach((value, key) => {
-                console.log(`${key}: ${value}`);
-            });
-
-            const { data } = await axios.post(backendUrl + '/api/admin/add-doctor', formData, { headers: { aToken } })
-            if (data.success) {
-                toast.success(data.message)
-                setDocImg(false)
-                setName('')
-                setPassword('')
-                setEmail('')
-                setAddress1('')
-                setAddress2('')
-                setDegree('')
-                setAbout('')
-                setFees('')
-            } else {
-                toast.error(data.message)
-            }
-
-        } catch (error) {
-            toast.error(error.message)
-            console.log(error)
-        }
-
-    }
-
-    return (
-        <form onSubmit={onSubmitHandler} className='m-5 w-full'>
-
-            <p className='mb-3 text-lg font-medium'>Add Doctor</p>
-
-            <div className='bg-white px-8 py-8 border rounded w-full max-w-4xl max-h-[80vh] overflow-y-scroll'>
-                <div className='flex items-center gap-4 mb-8 text-gray-500'>
-                    <label htmlFor="doc-img">
-                        <img className='w-16 bg-gray-100 rounded-full cursor-pointer' src={docImg ? URL.createObjectURL(docImg) : assets.upload_area} alt="" />
-                    </label>
-                    <input onChange={(e) => setDocImg(e.target.files[0])} type="file" name="" id="doc-img" hidden />
-                    <p>Upload doctor <br /> picture</p>
-                </div>
-
-                <div className='flex flex-col lg:flex-row items-start gap-10 text-gray-600'>
-
-                    <div className='w-full lg:flex-1 flex flex-col gap-4'>
-
-                        <div className='flex-1 flex flex-col gap-1'>
-                            <p>Your name</p>
-                            <input onChange={e => setName(e.target.value)} value={name} className='border rounded px-3 py-2' type="text" placeholder='Name' required />
-                        </div>
-
-                        <div className='flex-1 flex flex-col gap-1'>
-                            <p>Doctor Email</p>
-                            <input onChange={e => setEmail(e.target.value)} value={email} className='border rounded px-3 py-2' type="email" placeholder='Email' required />
-                        </div>
-
-
-                        <div className='flex-1 flex flex-col gap-1'>
-                            <p>Set Password</p>
-                            <input onChange={e => setPassword(e.target.value)} value={password} className='border rounded px-3 py-2' type="password" placeholder='Password' required />
-                        </div>
-
-                        <div className='flex-1 flex flex-col gap-1'>
-                            <p>Experience</p>
-                            <select onChange={e => setExperience(e.target.value)} value={experience} className='border rounded px-2 py-2' >
-                                <option value="1 Year">1 Year</option>
-                                <option value="2 Year">2 Years</option>
-                                <option value="3 Year">3 Years</option>
-                                <option value="4 Year">4 Years</option>
-                                <option value="5 Year">5 Years</option>
-                                <option value="6 Year">6 Years</option>
-                                <option value="8 Year">8 Years</option>
-                                <option value="9 Year">9 Years</option>
-                                <option value="10 Year">10 Years</option>
-                            </select>
-                        </div>
-
-                        <div className='flex-1 flex flex-col gap-1'>
-                            <p>Fees</p>
-                            <input onChange={e => setFees(e.target.value)} value={fees} className='border rounded px-3 py-2' type="number" placeholder='Doctor fees' required />
-                        </div>
-
-                    </div>
-
-                    <div className='w-full lg:flex-1 flex flex-col gap-4'>
-
-                        <div className='flex-1 flex flex-col gap-1'>
-                            <p>Speciality</p>
-                            <select onChange={e => setSpeciality(e.target.value)} value={speciality} className='border rounded px-2 py-2'>
-                                <option value="General physician">General physician</option>
-                                <option value="Gynecologist">Gynecologist</option>
-                                <option value="Dermatologist">Dermatologist</option>
-                                <option value="Pediatricians">Pediatricians</option>
-                                <option value="Neurologist">Neurologist</option>
-                                <option value="Gastroenterologist">Gastroenterologist</option>
-                            </select>
-                        </div>
-
-
-                        <div className='flex-1 flex flex-col gap-1'>
-                            <p>Degree</p>
-                            <input onChange={e => setDegree(e.target.value)} value={degree} className='border rounded px-3 py-2' type="text" placeholder='Degree' required />
-                        </div>
-
-                        <div className='flex-1 flex flex-col gap-1'>
-                            <p>Address</p>
-                            <input onChange={e => setAddress1(e.target.value)} value={address1} className='border rounded px-3 py-2' type="text" placeholder='Address 1' required />
-                            <input onChange={e => setAddress2(e.target.value)} value={address2} className='border rounded px-3 py-2' type="text" placeholder='Address 2' required />
-                        </div>
-
-                    </div>
-
-                </div>
-
-                <div>
-                    <p className='mt-4 mb-2'>About Doctor</p>
-                    <textarea onChange={e => setAbout(e.target.value)} value={about} className='w-full px-4 pt-2 border rounded' rows={5} placeholder='write about doctor'></textarea>
-                </div>
-
-                <button type='submit' className='bg-primary px-10 py-3 mt-4 text-white rounded-full'>Add doctor</button>
-
-            </div>
-
-
-        </form>
-    )
+  return <main className='add-doctor-page'><div className='admin-list-heading'><div><span>CARE TEAM</span><h1>Add a doctor</h1><p>Create a profile patients can find and book.</p></div></div><form className='add-doctor-form' onSubmit={submit}><div className='add-doctor-photo'><img src={preview || assets.upload_area} alt={preview ? 'Selected doctor portrait' : ''} /><div><label htmlFor='doctor-photo'>Upload a portrait</label><p>Choose a clear, professional photo of this doctor.</p><input id='doctor-photo' type='file' accept='image/*' onChange={event => setPhoto(event.target.files?.[0] || null)} /></div></div><div className='add-doctor-fields'><label>Full name<input value={name} onChange={event => setName(event.target.value)} placeholder='Doctor’s name' required /></label><label>Email address<input type='email' value={email} onChange={event => setEmail(event.target.value)} placeholder='doctor@example.com' required /></label><label>Password<input type='password' value={password} onChange={event => setPassword(event.target.value)} minLength={8} autoComplete='new-password' required /></label><label>Specialty<select value={speciality} onChange={event => setSpeciality(event.target.value)}>{specialties.map(item => <option key={item}>{item}</option>)}</select></label><label>Degree<input value={degree} onChange={event => setDegree(event.target.value)} placeholder='e.g. MBBS' required /></label><label>Experience<select value={experience} onChange={event => setExperience(event.target.value)}>{Array.from({ length: 20 }, (_, index) => <option value={`${index + 1} ${index === 0 ? 'Year' : 'Years'}`} key={index}>{index + 1} {index === 0 ? 'Year' : 'Years'}</option>)}</select></label><label>Consultation fee<input type='number' min='1' value={fees} onChange={event => setFees(event.target.value)} required /></label><label>Address line 1<input value={address1} onChange={event => setAddress1(event.target.value)} required /></label><label>Address line 2<input value={address2} onChange={event => setAddress2(event.target.value)} /></label><label className='full-width'>About the doctor<textarea value={about} onChange={event => setAbout(event.target.value)} rows={5} placeholder='Describe their experience and approach to care' required /></label></div><div className='add-doctor-actions'><button type='submit' disabled={saving}>{saving ? 'Adding doctor…' : 'Add doctor'}</button></div></form></main>
 }
 
 export default AddDoctor

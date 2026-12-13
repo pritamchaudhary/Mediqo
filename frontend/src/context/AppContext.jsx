@@ -10,6 +10,7 @@ const AppContextProvider = (props) => {
     const backendUrl = import.meta.env.VITE_BACKEND_URL
 
     const [doctors, setDoctors] = useState([])
+    const [doctorsLoading, setDoctorsLoading] = useState(true)
     const [token, setToken] = useState(localStorage.getItem('token') ? localStorage.getItem('token') : '')
     const [userData, setUserData] = useState(false)
 
@@ -17,6 +18,7 @@ const AppContextProvider = (props) => {
     const getDoctosData = async () => {
 
         try {
+            setDoctorsLoading(true)
 
             const { data } = await axios.get(backendUrl + '/api/doctor/list')
             if (data.success) {
@@ -28,6 +30,8 @@ const AppContextProvider = (props) => {
         } catch (error) {
             console.log(error)
             toast.error(error.message)
+        } finally {
+            setDoctorsLoading(false)
         }
 
     }
@@ -63,7 +67,7 @@ const AppContextProvider = (props) => {
     }, [token])
 
     const value = {
-        doctors, getDoctosData,
+        doctors, doctorsLoading, getDoctosData,
         currencySymbol,
         backendUrl,
         token, setToken,

@@ -1,83 +1,37 @@
 import { useContext, useEffect, useState } from 'react'
-import { AppContext } from '../context/AppContext'
+import { Link, useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
-import { useNavigate } from 'react-router-dom'
+import { AppContext } from '../context/AppContext'
+import { assets } from '../assets/assets'
 
 const Login = () => {
-
-  const [state, setState] = useState('Sign Up')
-
+  const [mode, setMode] = useState('signup')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-
-  const navigate = useNavigate()
+  const [submitting, setSubmitting] = useState(false)
   const { backendUrl, token, setToken } = useContext(AppContext)
+  const navigate = useNavigate()
 
-  const onSubmitHandler = async (event) => {
-    event.preventDefault();
+  useEffect(() => { if (token) navigate('/') }, [token, navigate])
 
-    if (state === 'Sign Up') {
-
-      const { data } = await axios.post(backendUrl + '/api/user/register', { name, email, password })
-
-      if (data.success) {
-        localStorage.setItem('token', data.token)
-        setToken(data.token)
-      } else {
-        toast.error(data.message)
-      }
-
-    } else {
-
-      const { data } = await axios.post(backendUrl + '/api/user/login', { email, password })
-
-      if (data.success) {
-        localStorage.setItem('token', data.token)
-        setToken(data.token)
-      } else {
-        toast.error(data.message)
-      }
-
-    }
-
+  const submit = async event => {
+    event.preventDefault()
+    setSubmitting(true)
+    try {
+      const path = mode === 'signup' ? 'register' : 'login'
+      const payload = mode === 'signup' ? { name, email, password } : { email, password }
+      const { data } = await axios.post(`${backendUrl}/api/user/${path}`, payload)
+      if (!data.success) { toast.error(data.message); return }
+      localStorage.setItem('token', data.token)
+      setToken(data.token)
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not sign in. Please try again.')
+    } finally { setSubmitting(false) }
   }
 
-  useEffect(() => {
-    if (token) {
-      navigate('/')
-    }
-  }, [token])
-
-  return (
-    <form onSubmit={onSubmitHandler} className='min-h-[80vh] flex items-center'>
-      <div className='flex flex-col gap-3 m-auto items-start p-8 min-w-[340px] sm:min-w-96 border rounded-xl text-[#5E5E5E] text-sm shadow-lg'>
-        <p className='text-2xl font-semibold'>{state === 'Sign Up' ? 'Create Account' : 'Login'}</p>
-        <p>Please {state === 'Sign Up' ? 'sign up' : 'log in'} to book appointment</p>
-        {state === 'Sign Up'
-          ? <div className='w-full '>
-            <p>Full Name</p>
-            <input onChange={(e) => setName(e.target.value)} value={name} className='border border-[#DADADA] rounded w-full p-2 mt-1' type="text" required />
-          </div>
-          : null
-        }
-        <div className='w-full '>
-          <p>Email</p>
-          <input onChange={(e) => setEmail(e.target.value)} value={email} className='border border-[#DADADA] rounded w-full p-2 mt-1' type="email" required />
-        </div>
-        <div className='w-full '>
-          <p>Password</p>
-          <input onChange={(e) => setPassword(e.target.value)} value={password} className='border border-[#DADADA] rounded w-full p-2 mt-1' type="password" required />
-        </div>
-        <button className='bg-primary text-white w-full py-2 my-2 rounded-md text-base'>{state === 'Sign Up' ? 'Create account' : 'Login'}</button>
-        {state === 'Sign Up'
-          ? <p>Already have an account? <span onClick={() => setState('Login')} className='text-primary underline cursor-pointer'>Login here</span></p>
-          : <p>Create an new account? <span onClick={() => setState('Sign Up')} className='text-primary underline cursor-pointer'>Click here</span></p>
-        }
-      </div>
-    </form>
-  )
+  return <main className='auth-page'><div className='auth-panel'><div className='auth-form-wrap'><span className='eyebrow'>Welcome to Mediqo</span><h1>{mode === 'signup' ? 'Your care journey starts here.' : 'Welcome back.'}</h1><p>{mode === 'signup' ? 'Create your account to book visits and manage your care.' : 'Sign in to manage your appointments and profile.'}</p><form onSubmit={submit} className='auth-form'>{mode === 'signup' && <label>Full name<input autoComplete='name' value={name} onChange={event => setName(event.target.value)} required placeholder='Your full name' /></label>}<label>Email address<input type='email' autoComplete='email' value={email} onChange={event => setEmail(event.target.value)} required placeholder='you@example.com' /></label><label>Password<input type='password' autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={mode === 'signup' ? 8 : undefined} value={password} onChange={event => setPassword(event.target.value)} required placeholder='Enter your password' /></label><button className='button button-primary auth-submit' disabled={submitting}>{submitting ? 'Please wait…' : mode === 'signup' ? 'Create account' : 'Sign in'} <span aria-hidden='true'>↗</span></button></form><p className='auth-switch'>{mode === 'signup' ? 'Already have an account?' : 'New to Mediqo?'} <button type='button' onClick={() => setMode(mode === 'signup' ? 'login' : 'signup')}>{mode === 'signup' ? 'Sign in' : 'Create an account'}</button></p><Link className='back-link' to='/doctors'>← Back to doctors</Link></div></div><div className='auth-image'><img src={assets.consultation} alt='Doctor and patient talking in a consultation room' /><div><span className='eyebrow'>Care made personal</span><p>Make room for better health, one appointment at a time.</p></div></div></main>
 }
 
 export default Login
