@@ -14,7 +14,7 @@ const loginAdmin = async (req, res) => {
         const { email, password } = req.body
 
         if (email === process.env.ADMIN_EMAIL && password === process.env.ADMIN_PASSWORD) {
-            const token = jwt.sign(email + password, process.env.JWT_SECRET)
+            const token = jwt.sign({ role: 'admin', email }, process.env.JWT_SECRET, { expiresIn: '12h' })
             res.json({ success: true, token })
         } else {
             res.json({ success: false, message: "Invalid credentials" })
@@ -65,11 +65,11 @@ const addDoctor = async (req, res) => {
 
     try {
 
-        const { name, email, password, speciality, degree, experience, about, fees, address } = req.body
+        const { name, email, password, speciality, degree, registrationNumber, experience, about, fees, address } = req.body
         const imageFile = req.file
 
         // checking for all data to add doctor
-        if (!name || !email || !password || !speciality || !degree || !experience || !about || !fees || !address || !imageFile) {
+        if (!name || !email || !password || !speciality || !degree || !registrationNumber || !experience || !about || !fees || !address || !imageFile) {
             return res.json({ success: false, message: "Missing Details" })
         }
 
@@ -98,6 +98,7 @@ const addDoctor = async (req, res) => {
             password: hashedPassword,
             speciality,
             degree,
+            registrationNumber: registrationNumber.trim(),
             experience,
             about,
             fees,
@@ -107,7 +108,7 @@ const addDoctor = async (req, res) => {
 
         const newDoctor = new doctorModel(doctorData)
         await newDoctor.save()
-        res.json({ success: true, message: 'Doctor Added' })
+        res.json({ success: true, message: 'Doctor Added', doctorId: newDoctor.id })
 
     } catch (error) {
         console.log(error)

@@ -52,6 +52,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .admin-doctor-details { padding: 1rem; }
 .admin-doctor-details h2 { color: #234147; font-size: .93rem; font-weight: 700; }
 .admin-doctor-details p { margin: .2rem 0 .9rem; color: #718187; font-size: .78rem; }
+.admin-doctor-details .doctor-record-id { overflow-wrap: anywhere; font-family: ui-monospace, Consolas, monospace; font-size: .69rem; }
 .admin-doctor-details label { display: flex; align-items: center; gap: .4rem; color: #42635d; font-size: .75rem; font-weight: 700; }
 .admin-doctor-details input { accent-color: #087e88; }
 .add-doctor-page { width: 100%; max-width: 1100px; min-width: 0; padding: 2.5rem; }
@@ -99,6 +100,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .admin-appointment-patient h2 { overflow: hidden; color: #234147; font-size: .9rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .admin-appointment-patient p { color: #829195; font-size: .73rem; }
 .status-pill.upcoming { background: #e8f4f5; color: #087e88; }
+.status-pill.confirmed { background: #e8f7ee; color: #20744c; }
 .admin-appointment-meta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; padding: 1rem 1.2rem; }
 .admin-appointment-meta > div { display: grid; gap: .3rem; }
 .admin-appointment-meta span { color: #819094; font-size: .72rem; }

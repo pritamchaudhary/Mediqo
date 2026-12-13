@@ -9,6 +9,7 @@ import stripe from "stripe";
 import razorpay from 'razorpay';
 import { cancelAndReleaseAppointment } from '../services/appointments.js';
 import { bookingTimeAliases, normalizeBookingTime, validateBookingSlot } from '../services/bookingSlots.js';
+import { trainingMode } from '../services/trainingMode.js';
 
 // Gateway Initialize
 const getStripe = () => new stripe(process.env.STRIPE_SECRET_KEY)
@@ -50,7 +51,7 @@ const registerUser = async (req, res) => {
 
         const newUser = new userModel(userData)
         const user = await newUser.save()
-        const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET)
+        const token = jwt.sign({ id: user._id, role: 'patient' }, process.env.JWT_SECRET, { expiresIn: '7d' })
 
         res.json({ success: true, token })
 
@@ -75,7 +76,7 @@ const loginUser = async (req, res) => {
         const isMatch = await bcrypt.compare(password, user.password)
 
         if (isMatch) {
-            const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET)
+            const token = jwt.sign({ id: user._id, role: 'patient' }, process.env.JWT_SECRET, { expiresIn: '7d' })
             res.json({ success: true, token })
         }
         else {
@@ -144,14 +145,14 @@ const bookAppointment = async (req, res) => {
         }
         const slotTime = normalizeBookingTime(requestedTime)
         const docData = await doctorModel.findById(docId).select("-password")
-        if (!docData?.available) {
+        if (!docData?.available || (!trainingMode() && docData.isTestProfile)) {
             return res.json({ success: false, message: 'Doctor Not Available' })
         }
         const userData = await userModel.findById(userId).select("-password")
         if (!userData) return res.json({ success: false, message: 'User not found' })
         const slotPath = `slots_booked.${slotDate}`
         const reserved = await doctorModel.updateOne(
-            { _id: docId, available: true, [slotPath]: { $nin: bookingTimeAliases(slotTime) } },
+            { _id: docId, available: true, ...(trainingMode() ? {} : { isTestProfile: { $ne: true } }), [slotPath]: { $nin: bookingTimeAliases(slotTime) } },
             { $addToSet: { [slotPath]: slotTime } }
         )
         if (!reserved.modifiedCount) return res.json({ success: false, message: 'Slot Not Available' })

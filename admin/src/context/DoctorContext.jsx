@@ -92,6 +92,17 @@ const DoctorContextProvider = (props) => {
 
     }
 
+    const confirmAppointment = async (appointmentId) => {
+        try {
+            const { data } = await axios.post(backendUrl + '/api/doctor/confirm-appointment', { appointmentId }, { headers: { dToken } })
+            if (!data.success) return toast.error(data.message)
+            toast.success(data.message)
+            await Promise.all([getAppointments(), getDashData()])
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Could not confirm appointment')
+        }
+    }
+
     // Getting Doctor dashboard data using API
     const getDashData = async () => {
         try {
@@ -117,6 +128,7 @@ const DoctorContextProvider = (props) => {
         getAppointments,
         cancelAppointment,
         completeAppointment,
+        confirmAppointment,
         dashData, getDashData,
         profileData, setProfileData,
         getProfileData,

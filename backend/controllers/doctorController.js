@@ -3,6 +3,7 @@ import bcrypt from "bcrypt";
 import doctorModel from "../models/doctorModel.js";
 import appointmentModel from "../models/appointmentModel.js";
 import { cancelAndReleaseAppointment } from '../services/appointments.js';
+import { trainingMode } from '../services/trainingMode.js';
 
 // API for doctor Login 
 const loginDoctor = async (req, res) => {
@@ -20,7 +21,7 @@ const loginDoctor = async (req, res) => {
         const isMatch = await bcrypt.compare(password, user.password)
 
         if (isMatch) {
-            const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET)
+            const token = jwt.sign({ id: user._id, role: 'doctor' }, process.env.JWT_SECRET, { expiresIn: '7d' })
             res.json({ success: true, token })
         } else {
             res.json({ success: false, message: "Invalid credentials" })
@@ -73,13 +74,16 @@ const appointmentComplete = async (req, res) => {
 
         const { docId, appointmentId } = req.body
 
-        const appointmentData = await appointmentModel.findById(appointmentId)
-        if (appointmentData && appointmentData.docId === docId && !appointmentData.cancelled) {
-            await appointmentModel.findByIdAndUpdate(appointmentId, { isCompleted: true })
+        const appointmentData = await appointmentModel.findOneAndUpdate(
+            { _id: appointmentId, docId, cancelled: false, confirmed: true, isCompleted: false },
+            { isCompleted: true },
+            { new: true }
+        )
+        if (appointmentData) {
             return res.json({ success: true, message: 'Appointment Completed' })
         }
 
-        res.json({ success: false, message: 'Appointment Cancelled' })
+        res.json({ success: false, message: 'Confirm the appointment before marking it completed' })
 
     } catch (error) {
         console.log(error)
@@ -88,11 +92,27 @@ const appointmentComplete = async (req, res) => {
 
 }
 
+const appointmentConfirm = async (req, res) => {
+    try {
+        const { docId, appointmentId } = req.body
+        const appointment = await appointmentModel.findOneAndUpdate(
+            { _id: appointmentId, docId, cancelled: false, isCompleted: false, confirmed: { $ne: true } },
+            { confirmed: true, confirmedAt: new Date() },
+            { new: true }
+        )
+        if (!appointment) return res.json({ success: false, message: 'Appointment is unavailable or already confirmed' })
+        res.json({ success: true, message: 'Appointment confirmed' })
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: 'Could not confirm appointment' })
+    }
+}
+
 // API to get all doctors list for Frontend
 const doctorList = async (req, res) => {
     try {
 
-        const doctors = await doctorModel.find({}).select(['-password', '-email'])
+        const doctors = await doctorModel.find(trainingMode() ? {} : { isTestProfile: { $ne: true } }).select(['-password', '-email'])
         res.json({ success: true, doctors })
 
     } catch (error) {
@@ -203,6 +223,7 @@ export {
     doctorList,
     changeAvailablity,
     appointmentComplete,
+    appointmentConfirm,
     doctorDashboard,
     doctorProfile,
     updateDoctorProfile

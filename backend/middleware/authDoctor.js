@@ -8,6 +8,7 @@ const authDoctor = async (req, res, next) => {
     }
     try {
         const token_decode = jwt.verify(dtoken, process.env.JWT_SECRET)
+        if (token_decode.role !== 'doctor' || !token_decode.id) return res.status(401).json({ success: false, message: 'Not Authorized Login Again' })
         req.body = req.body || {}
         req.body.docId = token_decode.id
         next()

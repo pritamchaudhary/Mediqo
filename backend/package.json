@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "server": "nodemon server.js"
+    "server": "nodemon server.js",
+    "seed:test-doctors": "node scripts/seedTestDoctors.js"
   },
   "author": "",
   "license": "ISC",

@@ -1,8 +1,6 @@
-import { createContext, useEffect, useMemo, useState } from "react";
+import { createContext, useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import axios from 'axios'
-import { fillSpecialties } from '../data/catalog'
-import { demoDoctors } from '../data/demoDoctors'
 
 export const AppContext = createContext()
 
@@ -12,7 +10,7 @@ const AppContextProvider = (props) => {
     const backendUrl = import.meta.env.VITE_BACKEND_URL
 
     const [realDoctors, setRealDoctors] = useState([])
-    const doctors = useMemo(() => fillSpecialties(realDoctors, demoDoctors), [realDoctors])
+    const doctors = realDoctors
     const [doctorsLoading, setDoctorsLoading] = useState(true)
     const [token, setToken] = useState(localStorage.getItem('token') ? localStorage.getItem('token') : '')
     const [userData, setUserData] = useState(false)

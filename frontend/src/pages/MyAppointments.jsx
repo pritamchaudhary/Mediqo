@@ -145,6 +145,7 @@ const MyAppointments = () => {
                             <h2>{item.docData.name}</h2>
                             <p><strong>Date & time</strong> {slotDateFormat(item.slotDate)} · {item.slotTime}</p>
                             <p><strong>Address</strong> {[item.docData.address?.line1, item.docData.address?.line2].filter(Boolean).join(', ')}</p>
+                            <p><strong>Status</strong> {item.cancelled ? 'Cancelled' : item.isCompleted ? 'Completed' : item.confirmed ? 'Confirmed by doctor' : 'Awaiting doctor confirmation'}</p>
                         </div>
                         <div className='appointment-list-actions'>
                             {!item.cancelled && !item.payment && !item.isCompleted && payment !== item._id && <button onClick={() => setPayment(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-primary hover:text-white transition-all duration-300'>Pay Online</button>}

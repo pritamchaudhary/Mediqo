@@ -10,7 +10,13 @@ Mediqo is a doctor appointment platform with three apps in one repository: a pat
 
 Doctor cards on the patient site are loaded from the API. To show bookable doctors after deployment, sign in to the admin dashboard and add each doctor with their real details and portrait. The illustrated portraits on specialty cards are decorative.
 
-Until a specialty has five real profiles, the catalog fills remaining spaces with visibly labeled demo profiles. Demo profiles are illustrative, cannot be booked, and are never sent to the backend. Real doctor profiles always appear first.
+The patient catalog now displays only doctor records returned by the API. Add actual clinicians through the admin dashboard before opening a production booking service. A training dataset with five synthetic accounts in each of the six specialties is available for local development only; production hides and rejects these accounts.
+
+For local training accounts, point `MONGODB_URI` to a local MongoDB instance and run `npm run seed:test-doctors` in `backend`. The script creates 30 bookable local accounts and writes their Mongo IDs, login emails and generated passwords to `backend/seed-output/doctor-credentials.txt`. This file is ignored by Git. Existing accounts keep their passwords and the script cannot recover them. Never publish the training identities as real clinicians or commit the credential file. The portraits are illustrative assets.
+
+The doctor dashboard now confirms bookings. Patients and admins can see confirmation status; doctors confirm before marking a visit completed. Existing signed-in sessions must sign in again after this release because tokens now carry an explicit role and expiration.
+
+The directory includes an optional AI specialty guide. Set `NVIDIA_API_KEY` on the backend and optionally `NVIDIA_MODEL`; never put the key in a `VITE_` variable. It routes a short, voluntarily entered question to one of the directory's specialties. It does not diagnose or store the question in the database. If the key is missing, the guide reports that it is unavailable. Nvidia receives the submitted text.
 
 Booking slots use `BOOKING_TIMEZONE` on the backend and `VITE_BOOKING_TIMEZONE` on the frontend. Set both to the same IANA timezone; they default to `Asia/Kolkata`.
 
@@ -35,4 +41,4 @@ Run `npm run lint` and `npm run build` in both React apps. Run `node --check` on
 
 Deploy each folder as a separate service from this repository. Set the environment variables from the example files in each service. Set `FRONTEND_URL` and `ADMIN_URL` to the deployed app origins without trailing slashes. The two Vite apps use the included `vercel.json` rewrites for client side routes. Keep all secret keys in the host environment, never in `VITE_` variables except the public Razorpay key ID.
 
-Payment confirmation checks the provider order or session on the server. For production Stripe payments, add a signed webhook for reliable confirmation when a customer does not return to the website after checkout.
+Payment confirmation checks the provider order or session on the server. For production Stripe payments, set `STRIPE_WEBHOOK_SECRET` and register `POST /api/webhooks/stripe` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`; the signed webhook keeps the appointment paid state up to date even if the customer does not return. Set payment gateway credentials and test the complete payment and refund flow in the gateway's sandbox before enabling live payments. Paid cancellations still require manual refund handling.
