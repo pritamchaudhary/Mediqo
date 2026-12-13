@@ -7,6 +7,7 @@ const doctorSchema = new mongoose.Schema({
     image: { type: String, required: true },
     speciality: { type: String, required: true },
     degree: { type: String, required: true },
+    registrationNumber: { type: String, default: '' },
     experience: { type: String, required: true },
     about: { type: String, required: true },
     available: { type: Boolean, default: true },
@@ -14,6 +15,7 @@ const doctorSchema = new mongoose.Schema({
     slots_booked: { type: Object, default: {} },
     address: { type: Object, required: true },
     date: { type: Number, required: true },
+    isTestProfile: { type: Boolean, default: false },
 }, { minimize: false })
 
 const doctorModel = mongoose.models.doctor || mongoose.model("doctor", doctorSchema);

@@ -8,9 +8,15 @@ Mediqo is a doctor appointment platform with three apps in one repository: a pat
 - Admins add doctors, manage availability, and review appointments.
 - Doctors view their appointments, update their profile and availability, and complete or cancel visits.
 
-Doctor cards on the patient site are loaded from the API. To show bookable doctors after deployment, sign in to the admin dashboard and add each doctor with their real details and portrait. The illustrated portraits on specialty cards are decorative.
+Doctor cards on the patient site are loaded from the hosted MongoDB API. Admins can add and manage additional doctors in the dashboard.
 
-Until a specialty has five real profiles, the catalog fills remaining spaces with visibly labeled demo profiles. Demo profiles are illustrative, cannot be booked, and are never sent to the backend. Real doctor profiles always appear first.
+The interview portfolio roster contains 30 fictional, functional doctor accounts in hosted MongoDB, five in each of the six specialties. Existing hosted doctors remain untouched. The roster can book, confirm appointments, and use configured online payment gateways.
+
+The hosted roster is managed by `npm run seed:hosted-interview-doctors -- --hosted` in `backend`. It uploads the included portrait assets to Cloudinary, creates or updates only its reserved `doctorNN@mediqo.test` accounts, and writes Mongo IDs, login emails, generated passwords and profile details to `backend/seed-output/hosted-doctor-credentials.txt`. This file is ignored by Git and stays on the machine running the script. The email addresses are login identifiers, not real mailboxes. Keep the file private. The portraits are illustrative and do not depict the named fictional people.
+
+The doctor dashboard now confirms bookings. Patients and admins can see confirmation status; doctors confirm before marking a visit completed. Existing signed-in sessions must sign in again after this release because tokens now carry an explicit role and expiration.
+
+The directory includes an optional AI specialty guide. Set `NVIDIA_API_KEY` on the backend and optionally `NVIDIA_MODEL`; never put the key in a `VITE_` variable. It routes a short, voluntarily entered question to one of the directory's specialties. It does not diagnose or store the question in the database. If the key is missing, the guide reports that it is unavailable. Nvidia receives the submitted text.
 
 Booking slots use `BOOKING_TIMEZONE` on the backend and `VITE_BOOKING_TIMEZONE` on the frontend. Set both to the same IANA timezone; they default to `Asia/Kolkata`.
 
@@ -18,9 +24,9 @@ Paid appointments are not cancelled through the app because it does not yet auto
 
 ## Run locally
 
-Requires Node.js 20+, npm, MongoDB, and Cloudinary credentials for image uploads. Payment credentials are needed only for payment flows.
+Requires Node.js 20+, npm, a MongoDB connection, and Cloudinary credentials for image uploads. Payment credentials are needed only for payment flows.
 
-1. Copy each app's `.env.example` to `.env` and fill in the values. The backend expects `MONGODB_URI` to be the MongoDB server URL; it uses the `prescripto` database for compatibility with existing deployments.
+1. Copy each app's `.env.example` to `.env` and fill in the values. The backend expects `MONGODB_URI` to be the MongoDB server URL; it uses the `prescripto` database for compatibility with existing deployments. The tested Nvidia model is `nvidia/nemotron-3.5-lightning-30b-a3b`.
 2. In `backend`, run `npm ci` and `npm start`.
 3. In `frontend`, run `npm ci` and `npm run dev`.
 4. In `admin`, run `npm ci` and `npm run dev -- --port 5174`.
@@ -35,4 +41,4 @@ Run `npm run lint` and `npm run build` in both React apps. Run `node --check` on
 
 Deploy each folder as a separate service from this repository. Set the environment variables from the example files in each service. Set `FRONTEND_URL` and `ADMIN_URL` to the deployed app origins without trailing slashes. The two Vite apps use the included `vercel.json` rewrites for client side routes. Keep all secret keys in the host environment, never in `VITE_` variables except the public Razorpay key ID.
 
-Payment confirmation checks the provider order or session on the server. For production Stripe payments, add a signed webhook for reliable confirmation when a customer does not return to the website after checkout.
+Payment confirmation checks the provider order or session on the server. The patient page shows only configured gateways. Razorpay's public checkout key is supplied by the backend with the order, and the checkout signature is verified on the server. For reliable background confirmation, set `STRIPE_WEBHOOK_SECRET` and register `POST /api/webhooks/stripe` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Set `RAZORPAY_WEBHOOK_SECRET` and register `POST /api/webhooks/razorpay` for `order.paid`. Both endpoints verify signatures on the raw request body. Set payment gateway credentials and test the complete payment and refund flow in the gateway's sandbox before enabling live payments. Paid cancellations still require manual refund handling.

@@ -10,6 +10,8 @@ const appointmentSchema = new mongoose.Schema({
     amount: { type: Number, required: true },
     date: { type: Number, required: true },
     cancelled: { type: Boolean, default: false },
+    confirmed: { type: Boolean, default: false },
+    confirmedAt: { type: Date },
     payment: { type: Boolean, default: false },
     stripeSessionId: { type: String },
     razorpayOrderId: { type: String },

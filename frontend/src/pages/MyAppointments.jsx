@@ -14,6 +14,8 @@ const MyAppointments = () => {
     const [appointments, setAppointments] = useState([])
     const [loading, setLoading] = useState(true)
     const [payment, setPayment] = useState('')
+    const [paymentLoading, setPaymentLoading] = useState('')
+    const [paymentMethods, setPaymentMethods] = useState({ razorpay: false, stripe: false })
 
     const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -61,9 +63,9 @@ const MyAppointments = () => {
 
     }
 
-    const initPay = (order) => {
+    const initPay = (order, keyId) => {
         const options = {
-            key: import.meta.env.VITE_RAZORPAY_KEY_ID,
+            key: keyId,
             amount: order.amount,
             currency: order.currency,
             name: 'Appointment Payment',
@@ -91,21 +93,27 @@ const MyAppointments = () => {
 
     // Function to make payment using razorpay
     const appointmentRazorpay = async (appointmentId) => {
+        if (paymentLoading) return
+        setPaymentLoading(appointmentId)
         try {
             const { data } = await axios.post(backendUrl + '/api/user/payment-razorpay', { appointmentId }, { headers: { token } })
             if (data.success) {
-                initPay(data.order)
+                initPay(data.order, data.keyId)
             }else{
                 toast.error(data.message)
             }
         } catch (error) {
             console.log(error)
             toast.error(error.message)
+        } finally {
+            setPaymentLoading('')
         }
     }
 
     // Function to make payment using stripe
     const appointmentStripe = async (appointmentId) => {
+        if (paymentLoading) return
+        setPaymentLoading(appointmentId)
         try {
             const { data } = await axios.post(backendUrl + '/api/user/payment-stripe', { appointmentId }, { headers: { token } })
             if (data.success) {
@@ -117,6 +125,8 @@ const MyAppointments = () => {
         } catch (error) {
             console.log(error)
             toast.error(error.message)
+        } finally {
+            setPaymentLoading('')
         }
     }
 
@@ -127,6 +137,12 @@ const MyAppointments = () => {
             getUserAppointments()
         }
     }, [token])
+
+    useEffect(() => {
+        axios.get(backendUrl + '/api/user/payment-methods').then(({ data }) => {
+            if (data.success) setPaymentMethods(data.methods)
+        }).catch(() => {})
+    }, [backendUrl])
 
     if (!token) return <div className='empty-panel my-16'>Sign in to see your appointments. <Link to='/login'>Sign in</Link></div>
 
@@ -145,11 +161,12 @@ const MyAppointments = () => {
                             <h2>{item.docData.name}</h2>
                             <p><strong>Date & time</strong> {slotDateFormat(item.slotDate)} · {item.slotTime}</p>
                             <p><strong>Address</strong> {[item.docData.address?.line1, item.docData.address?.line2].filter(Boolean).join(', ')}</p>
+                            <p><strong>Status</strong> {item.cancelled ? 'Cancelled' : item.isCompleted ? 'Completed' : item.confirmed ? 'Confirmed by doctor' : 'Awaiting doctor confirmation'}</p>
                         </div>
                         <div className='appointment-list-actions'>
-                            {!item.cancelled && !item.payment && !item.isCompleted && payment !== item._id && <button onClick={() => setPayment(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-primary hover:text-white transition-all duration-300'>Pay Online</button>}
-                            {!item.cancelled && !item.payment && !item.isCompleted && payment === item._id && <button onClick={() => appointmentStripe(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-gray-100 hover:text-white transition-all duration-300 flex items-center justify-center'><img className='max-w-20 max-h-5' src={assets.stripe_logo} alt="" /></button>}
-                            {!item.cancelled && !item.payment && !item.isCompleted && payment === item._id && <button onClick={() => appointmentRazorpay(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-gray-100 hover:text-white transition-all duration-300 flex items-center justify-center'><img className='max-w-20 max-h-5' src={assets.razorpay_logo} alt="" /></button>}
+                            {!item.cancelled && !item.payment && !item.isCompleted && (paymentMethods.stripe || paymentMethods.razorpay) && payment !== item._id && <button onClick={() => setPayment(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-primary hover:text-white transition-all duration-300'>Pay Online</button>}
+                            {!item.cancelled && !item.payment && !item.isCompleted && paymentMethods.stripe && payment === item._id && <button disabled={Boolean(paymentLoading)} onClick={() => appointmentStripe(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-gray-100 hover:text-white transition-all duration-300 flex items-center justify-center'><img className='max-w-20 max-h-5' src={assets.stripe_logo} alt="Stripe" /></button>}
+                            {!item.cancelled && !item.payment && !item.isCompleted && paymentMethods.razorpay && payment === item._id && <button disabled={Boolean(paymentLoading)} onClick={() => appointmentRazorpay(item._id)} className='text-[#696969] sm:min-w-48 py-2 border rounded hover:bg-gray-100 hover:text-white transition-all duration-300 flex items-center justify-center'><img className='max-w-20 max-h-5' src={assets.razorpay_logo} alt="Razorpay" /></button>}
                             {!item.cancelled && item.payment && !item.isCompleted && <button className='sm:min-w-48 py-2 border rounded text-[#696969]  bg-[#EAEFFF]'>Paid</button>}
 
                             {item.isCompleted && <button className='sm:min-w-48 py-2 border border-green-500 rounded text-green-500'>Completed</button>}

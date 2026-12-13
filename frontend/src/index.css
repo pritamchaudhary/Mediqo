@@ -84,10 +84,18 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .doctor-card-arrow { display: grid; place-items: center; width: 2.15rem; height: 2.15rem; border-radius: 50%; background: #e7f3ee; color: #087b73; font-size: 1rem; }
 .empty-panel { padding: 3rem; border: 1px dashed #bfd6cd; border-radius: 1.2rem; background: #f2f8f3; color: #56706a; text-align: center; }
 .empty-panel a { color: #087b73; font-weight: 700; text-decoration: underline; }
-.demo-notice, .demo-footnote { margin: .75rem 0 1.3rem; padding: .8rem 1rem; border: 1px solid #eadfc1; border-radius: .7rem; background: #fffaf0; color: #76613b; font-size: .78rem; line-height: 1.5; }
-.demo-footnote { margin-top: 1rem; }
-.demo-profile { max-width: 900px; }
-.demo-profile .button { margin-top: 1rem; }
+.specialty-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: center; margin: 2rem 0 1rem; padding: clamp(1.5rem, 3vw, 2.5rem); border: 1px solid #d4e7de; border-radius: 1.4rem; background: linear-gradient(120deg, #e5f3ec, #f7f7ed); }
+.specialty-guide h2 { margin: .7rem 0; color: #173f3c; font-size: clamp(1.5rem, 2.2vw, 2.3rem); font-weight: 800; letter-spacing: -.04em; }
+.specialty-guide p { color: #526d64; line-height: 1.6; }
+.specialty-guide .guide-privacy { margin-top: .8rem; font-size: .8rem; }
+.specialty-guide label { display: block; margin-bottom: .6rem; color: #244843; font-weight: 700; }
+.guide-form-row { display: flex; gap: .6rem; }
+.guide-form-row input { min-width: 0; flex: 1; min-height: 3.3rem; padding: .75rem 1rem; border: 1px solid #cbded4; border-radius: .85rem; background: white; }
+.guide-form-row button { flex: 0 0 auto; }
+.specialty-guide .guide-result { margin-top: 1rem; padding: .8rem 1rem; border-radius: .75rem; background: white; }
+.guide-result a { color: #087b73; font-weight: 800; text-decoration: underline; }
+.specialty-guide .guide-error { color: #a13232; }
+@media (max-width: 800px) { .specialty-guide { grid-template-columns: 1fr; } .guide-form-row { flex-direction: column; } }
 
 .cta-section { display: grid; grid-template-columns: 1.1fr .9fr; min-height: 330px; margin-top: clamp(5rem, 7vw, 7rem); overflow: hidden; border-radius: 1.75rem; background: #164b46; }
 .cta-copy { position: relative; z-index: 1; align-self: center; padding: clamp(2rem, 5vw, 4rem); }
