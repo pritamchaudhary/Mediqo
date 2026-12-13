@@ -1,28 +1,11 @@
+import { Link } from 'react-router-dom'
 import { assets } from '../assets/assets'
-import { useNavigate } from 'react-router-dom'
 
-const Banner = () => {
-
-    const navigate = useNavigate()
-
-    return (
-        <div className='flex bg-primary rounded-lg  px-6 sm:px-10 md:px-14 lg:px-12 my-20 md:mx-10'>
-
-            {/* ------- Left Side ------- */}
-            <div className='flex-1 py-8 sm:py-10 md:py-16 lg:py-24 lg:pl-5'>
-                <div className='text-xl sm:text-2xl md:text-3xl lg:text-5xl font-semibold text-white'>
-                    <p>Ready to feel better?</p>
-                    <p className='mt-4'>Your care starts here.</p>
-                </div>
-                <button onClick={() => { navigate('/doctors'); scrollTo(0, 0) }} className='bg-white text-sm sm:text-base text-[#154569] px-8 py-3 rounded-full mt-6 hover:scale-105 transition-all '>Browse doctors</button>
-            </div>
-
-            {/* ------- Right Side ------- */}
-            <div className='hidden md:block md:w-1/2 lg:w-[370px] relative'>
-                <img className='w-full absolute bottom-0 right-0 max-w-md' src={assets.appointment_img} alt="" />
-            </div>
-        </div>
-    )
-}
+const Banner = () => (
+  <section className='cta-section'>
+    <div className='cta-copy'><span className='eyebrow'>A simpler way to get care</span><h2>Ready to take the next step?</h2><p>Find a specialist, pick a convenient time, and make room for what matters most: feeling better.</p><Link className='button button-light' to='/doctors'>Explore doctors <span aria-hidden='true'>↗</span></Link></div>
+    <div className='cta-art'><span className='cta-art-circle' /><img src={assets.appointment_img} alt='Healthcare professional' loading='lazy' /></div>
+  </section>
+)
 
 export default Banner

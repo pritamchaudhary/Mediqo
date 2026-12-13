@@ -1,128 +1,53 @@
-import { useContext, useState } from 'react'
-import { AppContext } from '../context/AppContext'
+import { useContext, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
+import { AppContext } from '../context/AppContext'
 import { assets } from '../assets/assets'
 
 const MyProfile = () => {
+  const { token, backendUrl, userData, loadUserProfileData } = useContext(AppContext)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(null)
+  const [image, setImage] = useState(null)
+  const [preview, setPreview] = useState('')
+  const [saving, setSaving] = useState(false)
 
-    const [isEdit, setIsEdit] = useState(false)
+  useEffect(() => {
+    if (!image) { setPreview(''); return }
+    const url = URL.createObjectURL(image)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [image])
 
-    const [image, setImage] = useState(false)
+  const beginEdit = () => { setDraft({ name: userData.name || '', phone: userData.phone || '', address: { line1: userData.address?.line1 || '', line2: userData.address?.line2 || '' }, dob: userData.dob || '', gender: userData.gender || 'Not Selected' }); setEditing(true) }
+  const cancelEdit = () => { setEditing(false); setImage(null); setDraft(null) }
+  const updateDraft = (field, value) => setDraft(previous => ({ ...previous, [field]: value }))
 
-    const { token, backendUrl, userData, setUserData, loadUserProfileData } = useContext(AppContext)
+  const save = async event => {
+    event.preventDefault()
+    setSaving(true)
+    try {
+      const form = new FormData()
+      form.append('name', draft.name)
+      form.append('phone', draft.phone)
+      form.append('address', JSON.stringify(draft.address))
+      form.append('gender', draft.gender)
+      form.append('dob', draft.dob)
+      if (image) form.append('image', image)
+      const { data } = await axios.post(`${backendUrl}/api/user/update-profile`, form, { headers: { token } })
+      if (!data.success) { toast.error(data.message); return }
+      await loadUserProfileData()
+      toast.success('Profile updated')
+      cancelEdit()
+    } catch (error) { toast.error(error.response?.data?.message || 'Could not update profile') }
+    finally { setSaving(false) }
+  }
 
-    // Function to update user profile data using API
-    const updateUserProfileData = async () => {
+  if (!token) return <div className='empty-panel my-16'>Sign in to see your profile. <Link to='/login'>Sign in</Link></div>
+  if (!userData) return <div className='empty-panel my-16'>Loading your profile…</div>
 
-        try {
-
-            const formData = new FormData();
-
-            formData.append('name', userData.name)
-            formData.append('phone', userData.phone)
-            formData.append('address', JSON.stringify(userData.address))
-            formData.append('gender', userData.gender)
-            formData.append('dob', userData.dob)
-
-            image && formData.append('image', image)
-
-            const { data } = await axios.post(backendUrl + '/api/user/update-profile', formData, { headers: { token } })
-
-            if (data.success) {
-                toast.success(data.message)
-                await loadUserProfileData()
-                setIsEdit(false)
-                setImage(false)
-            } else {
-                toast.error(data.message)
-            }
-
-        } catch (error) {
-            console.log(error)
-            toast.error(error.message)
-        }
-
-    }
-
-    return userData ? (
-        <div className='max-w-lg flex flex-col gap-2 text-sm pt-5'>
-
-            {isEdit
-                ? <label htmlFor='image' >
-                    <div className='inline-block relative cursor-pointer'>
-                        <img className='w-36 rounded opacity-75' src={image ? URL.createObjectURL(image) : userData.image} alt="" />
-                        <img className='w-10 absolute bottom-12 right-12' src={image ? '' : assets.upload_icon} alt="" />
-                    </div>
-                    <input onChange={(e) => setImage(e.target.files[0])} type="file" id="image" hidden />
-                </label>
-                : <img className='w-36 rounded' src={userData.image} alt="" />
-            }
-
-            {isEdit
-                ? <input className='bg-gray-50 text-3xl font-medium max-w-60' type="text" onChange={(e) => setUserData(prev => ({ ...prev, name: e.target.value }))} value={userData.name} />
-                : <p className='font-medium text-3xl text-[#262626] mt-4'>{userData.name}</p>
-            }
-
-            <hr className='bg-[#ADADAD] h-[1px] border-none' />
-
-            <div>
-                <p className='text-gray-600 underline mt-3'>CONTACT INFORMATION</p>
-                <div className='grid grid-cols-[1fr_3fr] gap-y-2.5 mt-3 text-[#363636]'>
-                    <p className='font-medium'>Email id:</p>
-                    <p className='text-blue-500'>{userData.email}</p>
-                    <p className='font-medium'>Phone:</p>
-
-                    {isEdit
-                        ? <input className='bg-gray-50 max-w-52' type="text" onChange={(e) => setUserData(prev => ({ ...prev, phone: e.target.value }))} value={userData.phone} />
-                        : <p className='text-blue-500'>{userData.phone}</p>
-                    }
-
-                    <p className='font-medium'>Address:</p>
-
-                    {isEdit
-                        ? <p>
-                            <input className='bg-gray-50' type="text" onChange={(e) => setUserData(prev => ({ ...prev, address: { ...prev.address, line1: e.target.value } }))} value={userData.address.line1} />
-                            <br />
-                            <input className='bg-gray-50' type="text" onChange={(e) => setUserData(prev => ({ ...prev, address: { ...prev.address, line2: e.target.value } }))} value={userData.address.line2} /></p>
-                        : <p className='text-gray-500'>{userData.address.line1} <br /> {userData.address.line2}</p>
-                    }
-
-                </div>
-            </div>
-            <div>
-                <p className='text-[#797979] underline mt-3'>BASIC INFORMATION</p>
-                <div className='grid grid-cols-[1fr_3fr] gap-y-2.5 mt-3 text-gray-600'>
-                    <p className='font-medium'>Gender:</p>
-
-                    {isEdit
-                        ? <select className='max-w-20 bg-gray-50' onChange={(e) => setUserData(prev => ({ ...prev, gender: e.target.value }))} value={userData.gender} >
-                            <option value="Not Selected">Not Selected</option>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
-                        </select>
-                        : <p className='text-gray-500'>{userData.gender}</p>
-                    }
-
-                    <p className='font-medium'>Birthday:</p>
-
-                    {isEdit
-                        ? <input className='max-w-28 bg-gray-50' type='date' onChange={(e) => setUserData(prev => ({ ...prev, dob: e.target.value }))} value={userData.dob} />
-                        : <p className='text-gray-500'>{userData.dob}</p>
-                    }
-
-                </div>
-            </div>
-            <div className='mt-10'>
-
-                {isEdit
-                    ? <button onClick={updateUserProfileData} className='border border-primary px-8 py-2 rounded-full hover:bg-primary hover:text-white transition-all'>Save information</button>
-                    : <button onClick={() => setIsEdit(true)} className='border border-primary px-8 py-2 rounded-full hover:bg-primary hover:text-white transition-all'>Edit</button>
-                }
-
-            </div>
-        </div>
-    ) : null
+  return <main className='profile-page'><div className='page-intro'><span className='eyebrow'>Your account</span><h1>My profile</h1><p>Keep your details up to date for a smoother booking experience.</p></div><div className='profile-settings-card'><div className='profile-settings-header'><div className='profile-avatar'><img src={preview || userData.image || assets.profile_pic} alt={userData.name} /></div><div><h2>{userData.name}</h2><p>{userData.email}</p></div>{!editing && <button type='button' className='button button-primary profile-edit' onClick={beginEdit}>Edit profile</button>}</div>{editing ? <form className='profile-form' onSubmit={save}><div className='profile-form-grid'><label>Full name<input required value={draft.name} onChange={event => updateDraft('name', event.target.value)} /></label><label>Phone number<input required value={draft.phone} onChange={event => updateDraft('phone', event.target.value)} /></label><label>Address line 1<input value={draft.address.line1} onChange={event => updateDraft('address', { ...draft.address, line1: event.target.value })} /></label><label>Address line 2<input value={draft.address.line2} onChange={event => updateDraft('address', { ...draft.address, line2: event.target.value })} /></label><label>Date of birth<input required type='date' value={draft.dob} onChange={event => updateDraft('dob', event.target.value)} /></label><label>Gender<select value={draft.gender} onChange={event => updateDraft('gender', event.target.value)}><option value='Not Selected'>Prefer not to say</option><option value='Female'>Female</option><option value='Male'>Male</option></select></label><label className='profile-image-input'>Profile photo<input type='file' accept='image/*' onChange={event => setImage(event.target.files?.[0] || null)} /></label></div><div className='profile-form-actions'><button className='button button-primary' disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button><button type='button' className='button button-text' onClick={cancelEdit}>Cancel</button></div></form> : <div className='profile-info-grid'><div><span>Phone number</span><strong>{userData.phone || 'Not added'}</strong></div><div><span>Date of birth</span><strong>{userData.dob || 'Not added'}</strong></div><div><span>Gender</span><strong>{userData.gender || 'Not added'}</strong></div><div><span>Address</span><strong>{[userData.address?.line1, userData.address?.line2].filter(Boolean).join(', ') || 'Not added'}</strong></div></div>}</div></main>
 }
 
 export default MyProfile
