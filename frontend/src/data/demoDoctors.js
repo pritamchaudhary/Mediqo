@@ -74,4 +74,3 @@ export const demoDoctors = Object.entries(profiles).flatMap(([speciality, entrie
   demo: true,
   slots_booked: {},
 })))
-
